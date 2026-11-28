@@ -7,7 +7,8 @@
 //     pick from the flat index of every followed band (playlist.go). With
 //     the radio off the app stops picking on its own — the queue plays,
 //     then silence; shuffle is the explicit opt-in for a looping session;
-//   - the two screens — the player (wordmark header, visualizer, status
+//   - the two screens — the player (wordmark header, the visualizer — or
+//     the cassette splash while the track index builds (splash.go) — status
 //     and footer rows, controls) and the three-column library browser
 //     (layout.go, library.go);
 //   - the visualizers — the band-driven spectrum, particles, interference,

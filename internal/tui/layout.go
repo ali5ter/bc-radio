@@ -90,11 +90,20 @@ func (a *App) viewPlayer() string {
 	visH := h - fixed
 	lines := append([]string(nil), header...)
 	if visH >= 1 {
-		// A loaded track that is not playing is paused (idle — no track —
-		// is not: the field rests at its faint baseline there by design).
-		paused := a.state.Track.ID != "" && !a.state.Playing
-		lines = append(lines,
-			place(w, a.visualizers[a.visIdx].Render(frame{bands: a.bands, scope: a.scope, paused: paused, w: w, h: visH})))
+		if a.showSplash() {
+			// The build-the-index splash (issue #24): the deck winds its
+			// reels while the walk runs, the counter and the bar in its
+			// strip echoing the footer's standing line.
+			lines = append(lines,
+				place(w, a.splash.Render(splashFrame{w: w, h: visH, done: a.indexDone, total: a.indexTotal})))
+		} else {
+			// A loaded track that is not playing is paused (idle — no
+			// track — is not: the field rests at its faint baseline there
+			// by design).
+			paused := a.state.Track.ID != "" && !a.state.Playing
+			lines = append(lines,
+				place(w, a.visualizers[a.visIdx].Render(frame{bands: a.bands, scope: a.scope, paused: paused, w: w, h: visH})))
+		}
 	}
 	if !a.fullscreen {
 		lines = append(lines,
@@ -208,6 +217,16 @@ func (a *App) headerInfoRow(i int, content string) string {
 	}
 	body := place(a.width-2, wordmarkArt[i]+styleDim.Render(strings.Repeat("─", headerGap(a.width)))+content)
 	return body + styleDim.Render("──")
+}
+
+// showSplash reports whether the build-the-index splash (issue #24) owns
+// the player body: the index has not landed (building — or not started,
+// waiting on the follow list) and the engine is idle, so the body has no
+// music to show. A loaded track — queued from the library while the walk
+// still runs — beats the splash: the visualizer is the music's stage, and a
+// deck winding over it would hide what is playing.
+func (a *App) showSplash() bool {
+	return a.indexState != indexReady && a.indexState != indexFailed && a.state.Track.ID == ""
 }
 
 // idleStartHint names what space would actually start: the queue beats

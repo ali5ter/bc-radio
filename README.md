@@ -44,7 +44,9 @@ CGO_ENABLED=1 go build -o bc-radio ./cmd/bc-radio
 bc-radio opens on the player screen with the radio on (toggle with `d`).
 
 At startup it reads your followed bands and builds a flat track index from their
-discography. Then the radio starts a random index track; press `space` to pause, and as
+discography. While the index builds, the player body shows a cassette deck winding its
+reels, its counter and bar echoing the band count the footer reports. Then the radio
+starts a random index track; press `space` to pause, and as
 each track ends it picks another. Tracks hand over with a clean gapless cut by default;
 with `-crossfade 2s` the last 2 s of a track blend into the next one on an equal-power
 curve instead, and a manual next (`n`) fades into its already-downloaded successor over

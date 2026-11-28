@@ -96,6 +96,7 @@ type App struct {
 	player   contract.Player
 	playlist *playlist
 	browser  *browser
+	splash   *cassette // the build-the-index splash, the player body's owner until the index lands
 
 	bands       []float64
 	scope       []float64 // the analyser's recent samples, for the scope visualizer
@@ -146,6 +147,7 @@ func New(library contract.Library, player contract.Player, themeName string) *Ap
 		player:      player,
 		playlist:    newPlaylist(),
 		browser:     newBrowser(),
+		splash:      newCassette(),
 		bands:       make([]float64, contract.BandCount),
 		now:         time.Now, // the render clock; sample() eases against it
 		state:       player.State(),

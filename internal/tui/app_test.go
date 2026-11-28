@@ -381,6 +381,46 @@ func TestViewTooSmall(t *testing.T) {
 	}
 }
 
+// TestSplashGate pins the splash's boundary (issue #24): it owns the player
+// body only while the index has not landed and the engine is idle — before
+// that the visualizer has no music to show. A loaded track beats it (the
+// visualizer is the music's stage, and a winding deck would hide what is
+// playing); a ready or failed index beats it (the deck has done its job).
+// The uppercase "BANDS" counter is the deck's strip — the footer's building
+// line is lowercase, so it cannot fake the splash.
+func TestSplashGate(t *testing.T) {
+	cases := []struct {
+		name       string
+		indexState indexState
+		track      contract.Track
+		want       bool
+	}{
+		{"idle, before the walk", indexIdle, contract.Track{}, true},
+		{"building, no track", indexBuilding, contract.Track{}, true},
+		{"building, a track queued", indexBuilding, track("A"), false},
+		{"ready, no track", indexReady, contract.Track{}, false},
+		{"ready, a track playing", indexReady, track("A"), false},
+		{"failed, no track", indexFailed, contract.Track{}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			app, lp, fl := newTestApp()
+			fl.indexDone, fl.indexTotal = 9, 17
+			app.indexState = tc.indexState
+			app.indexDone, app.indexTotal = 9, 17
+			lp.setState(contract.State{Track: tc.track, Playing: tc.track.ID != ""})
+			app.state = lp.State()
+			got := strings.Contains(stripANSI(app.View().Content), "BANDS")
+			if got != tc.want {
+				if tc.want {
+					t.Fatal("the player body should carry the deck's BANDS counter")
+				}
+				t.Fatal("the player body should not carry the deck's BANDS counter")
+			}
+		})
+	}
+}
+
 // sample refreshes the position (frozen while paused), the scope samples,
 // and the status expiry on every tick; the band frame steps on its own 50 ms
 // quantum (specStepPeriod) — fast on the way up (bandRiseRate) and slow on

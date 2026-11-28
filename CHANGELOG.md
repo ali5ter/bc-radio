@@ -3,6 +3,28 @@
 All notable changes to bc-radio are recorded here. Each release follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A full-page **cassette deck** splash while the track index builds (and,
+  before that, while the follow list loads): the player body shows a
+  hand-drawn cassette after the MIT-licensed cassette-tape-reels piece on
+  ascii-magic.com, scaled to the region the layout allots and read in the
+  house palette — the shell and the deck strip the dim structure, the
+  label the terminal's own text colour with its writing punched through,
+  the tape packs, the progress bar and the lamp the visual colour, the
+  hubs and the counter the accent. The supply spool unspools and the
+  takeup spool winds in the closed-form area exchange the upstream piece
+  uses, the reels turn with a slow idle rotation plus a wind term
+  proportional to the walk's progress rate (the smaller spool turns
+  faster, like real tape), and a counter, a bar and a wind/rewind lamp on
+  the deck strip repeat the band count the footer's standing line already
+  reports. When the walk's total is unknown, the tape winds forward
+  slowly and rewinds fast, so the deck reads as working at a position that
+  cannot be known. The visualizer takes the body back the moment the index
+  lands or a track starts.
+
 ## [v1.6.0] - 2026-11-25
 
 ### Added
