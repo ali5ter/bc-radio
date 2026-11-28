@@ -12,22 +12,20 @@ Sleep 5s
 Type `PS1="\[\e[38;5;63m\]❯\[\e[0m\] "` Enter
 Type "clear" Enter
 Sleep 200ms
-Show
 
 # Launch with the adaptive theme at full volume (real audio plays while vhs
-# renders). The page cache was refreshed before the render, so the index
-# walk reads fresh pages from disk and lands in a few seconds on a quiet
-# machine — and when it lands with the engine idle, the radio starts by
-# itself: no keypress, the bar spectrum dancing on a random track.
+# renders). The walk and its cassette splash take too long for the reel, so
+# the launch and its wait happen hidden and the gif opens on the radio
+# already playing instead of the build. A fresh-cache walk lands in about
+# ten seconds and the radio auto-starts when it completes, so the 12 s
+# margin below still means the radio is playing by the first recorded frame
+# — it just no longer appears.
+Hide
 Type "./bc-radio -username ali5ter"
 Sleep 600ms
 Enter
-
-# Wait for the walk: a fresh-cache walk lands in about ten seconds and the
-# radio auto-starts when it completes, so a 12 s margin means the radio is
-# already playing by the first space; on a loaded machine the build screen
-# (spinner + per-band counter) is the content in the meantime.
 Sleep 12s
+Show
 
 # Space pauses — the bars hold exactly where the pause found them — then
 # resumes.
