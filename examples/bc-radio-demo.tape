@@ -14,17 +14,20 @@ Type "clear" Enter
 Sleep 200ms
 
 # Launch with the adaptive theme at full volume (real audio plays while vhs
-# renders). The walk and its cassette splash take too long for the reel, so
-# the launch and its wait happen hidden and the gif opens on the radio
-# already playing instead of the build. A fresh-cache walk lands in about
-# ten seconds and the radio auto-starts when it completes, so the 12 s
-# margin below still means the radio is playing by the first recorded frame
-# — it just no longer appears.
+# renders). The index walk and the first stream fetch take variable real
+# time: a warm page cache lands the walk in a few seconds, but a past-TTL
+# cache re-fetches every followed band's pages sequentially, and a busy
+# machine stretches that — and the cassette splash owns the screen until
+# the track loads. So the launch waits hidden for the playing verb to
+# appear in the header instead of guessing a margin: the gif opens on the
+# radio playing, and a walk that takes longer than three minutes fails the
+# render loudly rather than shipping a reel of build screen.
 Hide
 Type "./bc-radio -username ali5ter"
 Sleep 600ms
 Enter
-Sleep 12s
+Wait+Screen@180s /▶/
+Sleep 1s
 Show
 
 # Space pauses — the bars hold exactly where the pause found them — then

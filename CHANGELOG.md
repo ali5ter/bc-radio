@@ -3,7 +3,7 @@
 All notable changes to bc-radio are recorded here. Each release follows
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [v1.7.0] - 2026-11-28
 
 ### Added
 
