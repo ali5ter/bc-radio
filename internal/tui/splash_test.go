@@ -65,6 +65,39 @@ func TestSplashStrip(t *testing.T) {
 	}
 }
 
+// The exposed tape runs along the shell's bottom edge — the reference's
+// ▄ row (Alister's 2026-11-29 point 6: the play head against the moving
+// tape), its dashes marching with the wind. It belongs to the shell, so the
+// strip's content row never carries one.
+func TestSplashExposedTape(t *testing.T) {
+	w, h := 100, 30
+	s, ox, oy, _, _ := scale(w, h)
+	_, row := cell(ox, oy, s, 30, tapeY)
+	c := newCassette()
+	f := splashFrame{w: w, h: h}
+	got := strings.Split(stripANSI(c.Render(f)), "\n")
+	if n := strings.Count(got[row], "▄"); n < 20 {
+		t.Fatalf("the shell's bottom row (row %d) should carry the exposed tape, got %d ▄:\n%s", row, n, got[row])
+	}
+	for i, l := range got {
+		if strings.Contains(l, "COUNT") && strings.Contains(l, "▄") {
+			t.Fatalf("the strip's content row (row %d) must not carry the exposed tape:\n%s", i, l)
+		}
+	}
+	// The dashes march: the reference's scroll is in the colour (the glyph
+	// is a constant ▄, the bright tier moves), so the palette pattern — not
+	// the stripped text — must shift: a second later the bright tier sits
+	// in other cells.
+	first := append([]uint8(nil), c.idx[row*w:(row+1)*w]...)
+	for i := 0; i < 59; i++ {
+		c.Render(f)
+	}
+	c.Render(f)
+	if moved := c.idx[row*w : (row+1)*w]; string(moved) == string(first) {
+		t.Fatal("the exposed tape must scroll with the wind")
+	}
+}
+
 // tapeU is the reference's closed-form wind at time t: 0 → 1 over the
 // 26-second play, 1 → 0 over the 4-second rewind.
 func tapeU(t float64) float64 {
@@ -238,6 +271,57 @@ func TestSplashCycle(t *testing.T) {
 	}
 	if len(seen) < 5 {
 		t.Fatalf("a whole wind + rewind loop drew only %d distinct frames; the deck must move", len(seen))
+	}
+}
+
+// The label keeps the reference's writing — where the reference reads "late
+// night drive mix" ours reads "bandcamp favs mix" (Alister's 2026-11-29
+// call) — and carries nothing of the rejected v1.7.0 writing: no "bc-radio",
+// no "BUILDING TRACK INDEX", no percentage over the C60, no band counter.
+// The progress is the footer's standing line; the deck is the celebration.
+func TestSplashLabelWriting(t *testing.T) {
+	plain := stripANSI(newCassette().Render(splashFrame{w: 92, h: 32})) // the reference's scale: the writing is lossless
+	if !strings.Contains(plain, "bandcamp favs mix") {
+		t.Fatalf("the label should carry the mix name, got:\n%s", plain)
+	}
+	if !strings.Contains(plain, "C60") {
+		t.Fatalf("the label should carry the C60, got:\n%s", plain)
+	}
+	if !strings.Contains(plain, "SIDE A") {
+		t.Fatalf("the label should carry SIDE A, got:\n%s", plain)
+	}
+	for _, banned := range []string{"bc-radio", "BUILDING TRACK INDEX", "STANDBY", "BANDS", "%"} {
+		if strings.Contains(plain, banned) {
+			t.Errorf("the rejected v1.7.0 writing %q must not appear on the deck", banned)
+		}
+	}
+}
+
+// reSGRParams is one SGR sequence with its parameters, for the mono check:
+// every code the mono deck emits must be a weight attribute, never a colour.
+var reSGRParams = regexp.MustCompile("\x1b\\[([0-9;:]*)m")
+
+// The mono theme's house rule (no colour codes — the weight ladder only):
+// the deck's SGR must be faint, bold and their resets, and its fbm fields
+// must wear the mono glyph skins (a ▓-free, ▒-only colour deck has no ░).
+func TestSplashMonoNoColour(t *testing.T) {
+	prev := current
+	applyTheme(monoScheme())
+	defer applyTheme(prev)
+
+	c := newCassette()
+	got := c.Render(splashFrame{w: 92, h: 32})
+	for _, m := range reSGRParams.FindAllStringSubmatch(got, -1) {
+		for _, p := range strings.Split(m[1], ";") {
+			switch p {
+			case "0", "1", "2", "22", "23", "": // reset (bare or 0), bold, faint and their negations
+			default:
+				t.Fatalf("the mono deck emitted a colour SGR %q", m[0])
+			}
+		}
+	}
+	if !strings.ContainsRune(stripANSI(got), '░') {
+		t.Fatal("the mono deck should wear the glyph skin (a ░ mottle), not the colour skin's constant ▒")
 	}
 }
 

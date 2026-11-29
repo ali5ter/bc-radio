@@ -605,7 +605,8 @@ func (c *cassette) drawTape(w, h, ox, oy int, s, t float64, rew bool) {
 	if rew {
 		rate, dir = 40.0, 1.0
 	}
-	row, _ := cell(ox, oy, s, 30, tapeY)
+	// cell returns (x, row) — the row, not the x, is the tape's line.
+	_, row := cell(ox, oy, s, 30, tapeY)
 	xs := ox + int(math.Floor(float64(tapeX0-0.5)*s))
 	xe := ox + int(math.Ceil(float64(tapeX1+0.5)*s))
 	if xs < 0 {
