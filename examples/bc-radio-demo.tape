@@ -35,24 +35,24 @@ Show
 Type " "
 Sleep 2s
 Type " "
-Sleep 1s
+Sleep 2s
 
 # Cycle the visualizers: spectrum → particles → scope → interference →
 # metaballs → kaleidoscope (the 6th in the cycle; the fullscreen then shows it).
 Type "v"
-Sleep 2s
+Sleep 5s
 Type "v"
-Sleep 2s
+Sleep 5s
 Type "v"
-Sleep 2s
+Sleep 5s
 Type "v"
-Sleep 2s
+Sleep 5s
 Type "v"
-Sleep 1s
+Sleep 5s
 
 # Fullscreen visualizer, then back.
 Type "f"
-Sleep 2s
+Sleep 5s
 Type "f"
 Sleep 1s
 
@@ -67,7 +67,7 @@ Sleep 2s
 # Library: browse the three columns under the live playback header, queue
 # an album, back to the player.
 Type "l"
-Sleep 1s
+Sleep 5s
 Down
 Sleep 400ms
 Down
@@ -83,11 +83,11 @@ Sleep 2s
 
 # Help overlay: the keybindings over the live screen, then out.
 Type "?"
-Sleep 2s
+Sleep 5s
 Type "?"
 Sleep 1s
 # q quits: the gradient wordmark banner and the thank-you (this vhs build
 # types "ctrl+c" as literal characters, which would hit the repeat and
 # library keys on the way through).
 Type "q"
-Sleep 1s
+Sleep 5s
