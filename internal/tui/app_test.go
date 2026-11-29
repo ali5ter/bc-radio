@@ -308,8 +308,8 @@ func TestTickPollsIndexProgress(t *testing.T) {
 		t.Errorf("spin = %d after one tick; want 1", app.spin)
 	}
 	// The counter reaches the line: spinner frame advanced, counter shown.
-	if got := app.indexLine(); got != spinFrames[1]+" building track index… 9/17 bands" {
-		t.Errorf("indexLine after tick = %q; want the counter line", got)
+	if got := app.indexLine(); got != spinFrames[1]+" building track index… █████████░░░░░░░░ 9/17 bands" {
+		t.Errorf("indexLine after tick = %q; want the bar and counter line", got)
 	}
 
 	// The index lands: the counter resets, the state goes ready, and the
@@ -410,12 +410,14 @@ func TestSplashGate(t *testing.T) {
 			app.indexDone, app.indexTotal = 9, 17
 			lp.setState(contract.State{Track: tc.track, Playing: tc.track.ID != ""})
 			app.state = lp.State()
-			got := strings.Contains(stripANSI(app.View().Content), "BANDS")
+			// The deck's strip edge is a full-width ▀ run: no visualizer
+			// emits one, so it marks the deck in the body.
+			got := strings.Count(stripANSI(app.View().Content), "▀") >= 20
 			if got != tc.want {
 				if tc.want {
-					t.Fatal("the player body should carry the deck's BANDS counter")
+					t.Fatal("the player body should carry the deck's strip")
 				}
-				t.Fatal("the player body should not carry the deck's BANDS counter")
+				t.Fatal("the player body should not carry the deck's strip")
 			}
 		})
 	}

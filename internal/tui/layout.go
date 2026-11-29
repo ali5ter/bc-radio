@@ -91,11 +91,12 @@ func (a *App) viewPlayer() string {
 	lines := append([]string(nil), header...)
 	if visH >= 1 {
 		if a.showSplash() {
-			// The build-the-index splash (issue #24): the deck winds its
-			// reels while the walk runs, the counter and the bar in its
-			// strip echoing the footer's standing line.
+			// The build-the-index splash (issue #24): a faithful port of
+			// the reference piece — its reels wind on the reference's own
+			// rhythm, its strip carries the tape counter, and the walk's
+			// progress is the footer's standing line below, bar and all.
 			lines = append(lines,
-				place(w, a.splash.Render(splashFrame{w: w, h: visH, done: a.indexDone, total: a.indexTotal})))
+				place(w, a.splash.Render(splashFrame{w: w, h: visH})))
 		} else {
 			// A loaded track that is not playing is paused (idle — no
 			// track — is not: the field rests at its faint baseline there
@@ -536,13 +537,23 @@ func (a *App) indexLine() string {
 }
 
 // buildingLine is the standing line while the walk runs: the spinner keeps
-// it moving, and the per-band counter shows how far the walk is — the wait
-// reads as progress instead of a frozen screen. Without a counter (a
-// library that cannot report) the spinner alone keeps it alive.
+// it moving, and the walk's own picture — a bar of one cell per band, its
+// filled cells the bands walked, then the counter as the truth — shows how
+// far it is. The wait reads as progress instead of a frozen screen (the
+// splash above is the celebration, this line is the status). Without a
+// counter (a library that cannot report) the spinner alone keeps it alive.
 func (a *App) buildingLine() string {
 	line := "building track index…"
 	if a.indexTotal > 0 {
-		line = fmt.Sprintf("building track index… %d/%d bands", a.indexDone, a.indexTotal)
+		filled := a.indexDone
+		if filled < 0 {
+			filled = 0
+		}
+		if filled > a.indexTotal {
+			filled = a.indexTotal
+		}
+		bar := strings.Repeat("█", filled) + strings.Repeat("░", a.indexTotal-filled)
+		line = fmt.Sprintf("building track index… %s %d/%d bands", bar, a.indexDone, a.indexTotal)
 	}
 	return spinFrames[a.spin%len(spinFrames)] + " " + line
 }

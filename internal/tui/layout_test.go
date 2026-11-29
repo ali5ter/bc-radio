@@ -136,10 +136,11 @@ func TestIndexLine(t *testing.T) {
 	if got := a.indexLine(); got != spinFrames[0]+" building track index…" {
 		t.Errorf("indexLine(building) = %q; want the spinner line", got)
 	}
-	// The counter appears once the walk reports how far it is.
+	// The counter and its bar appear once the walk reports how far it is:
+	// one bar cell per band, filled as the bands land.
 	a.indexDone, a.indexTotal = 9, 17
-	if got := a.indexLine(); got != spinFrames[0]+" building track index… 9/17 bands" {
-		t.Errorf("indexLine(building, 9/17) = %q; want the counter line", got)
+	if got := a.indexLine(); got != spinFrames[0]+" building track index… █████████░░░░░░░░ 9/17 bands" {
+		t.Errorf("indexLine(building, 9/17) = %q; want the bar and counter line", got)
 	}
 	// A failed walk reads unavailable (renderStatus colours it bad).
 	a.indexState = indexFailed

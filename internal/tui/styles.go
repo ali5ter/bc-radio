@@ -121,6 +121,26 @@ func resolveScheme(kind themeKind, profile colorprofile.Profile, bgDark bool) sc
 	}
 }
 
+// The cassette splash's palette (issue #24): the upstream piece's own
+// 31 colours in the piece's own order — the deck, the shell, the label, the
+// tape, the window, the hubs, the deck's UI. The colour themes keep them
+// as-is: the label's cream, the tape's brown and the hubs' white are material
+// colours (a mixtape is a mixtape in any room), and Alister's 2026-11-29
+// feedback asked for closeness to the reference over house-palette fidelity.
+// The mono theme cannot emit colour codes and takes the weight ladder
+// instead (monoCassetteStyle).
+var cassetteHexes = [...]color.Color{
+	lipgloss.Color("#0c0d10"), lipgloss.Color("#191b20"), lipgloss.Color("#262930"), lipgloss.Color("#363a44"), // the deck, background and strip
+	lipgloss.Color("#121216"), lipgloss.Color("#1e1e24"), lipgloss.Color("#2c2c34"), lipgloss.Color("#3e3e48"), // the shell, fbm-shaded
+	lipgloss.Color("#f2e8d0"), lipgloss.Color("#e0d2b2"), lipgloss.Color("#ff6a3a"), lipgloss.Color("#ffb03a"), // the label: field, dark field, stripe
+	lipgloss.Color("#e8384a"), lipgloss.Color("#2a2a3a"), lipgloss.Color("#3a5aa8"), // the label: "A", "C60", the mix name
+	lipgloss.Color("#2a1408"), lipgloss.Color("#4a2412"), lipgloss.Color("#6a361c"), lipgloss.Color("#8a4a26"), // the wound tape, dark to light
+	lipgloss.Color("#0a0c10"), lipgloss.Color("#161a22"), lipgloss.Color("#24303c"), // the window, dark
+	lipgloss.Color("#f4f4f0"), lipgloss.Color("#b8b8b4"), lipgloss.Color("#6a6a6a"), // the hubs, light
+	lipgloss.Color("#e6edf3"), lipgloss.Color("#8b949e"), lipgloss.Color("#ff3a3a"), lipgloss.Color("#5aff7a"), // the UI: "SIDE A", "NR · TYPE I", alarm, go
+	lipgloss.Color("#ffd84a"), lipgloss.Color("#484f58"), // the UI: caution, the off buttons
+}
+
 // The live palette and styles. Every colour in the UI comes from here, never
 // inline; applyTheme rebuilds all of them, so no call site knows which theme
 // is active.
@@ -143,7 +163,10 @@ var (
 	styleText, styleHighlight, styleTransientBg lipgloss.Style
 	styleBands  []lipgloss.Style
 	wordmarkArt [6]string // the styled wordmark rows
-	current     scheme
+	// The cassette splash's one style per palette entry (cassetteHexes), in
+	// the piece's own colours for the theme's weight ladder in mono.
+	cassetteStyles [31]lipgloss.Style
+	current        scheme
 )
 
 // init installs the dark palette at package load, so code that renders
@@ -193,6 +216,41 @@ func applyTheme(s scheme) {
 	}
 	styleBands = buildBandStyles()
 	wordmarkArt = styledWordmark(s)
+	for i := range cassetteStyles {
+		if s.mono {
+			cassetteStyles[i] = monoCassetteStyle(i)
+		} else {
+			cassetteStyles[i] = lipgloss.NewStyle().Foreground(cassetteHexes[i])
+		}
+	}
+}
+
+// monoCassetteStyle is the weight ladder for the cassette palette (the mono
+// theme's no-colour rule): the deck and the shell are faint structure, the
+// label field plain, the label's writing and the hubs bold (they must read
+// against the plain label and the faint shell), the deck's UI a mix of bold
+// indicators and quiet off-steps.
+func monoCassetteStyle(i int) lipgloss.Style {
+	switch {
+	case i < 8: // the deck, the shell
+		return lipgloss.NewStyle().Faint(true)
+	case i < 10: // the label field
+		return lipgloss.NewStyle()
+	case i < 15: // the stripe, the "A", the "C60", the mix name
+		return lipgloss.NewStyle().Bold(true)
+	case i < 19: // the wound tape
+		return lipgloss.NewStyle()
+	case i < 22: // the window
+		return lipgloss.NewStyle().Faint(true)
+	case i < 26: // the hubs, "SIDE A"
+		return lipgloss.NewStyle().Bold(true)
+	case i == 26: // "NR · TYPE I", the "COUNT" label
+		return lipgloss.NewStyle()
+	case i < 30: // the engaged indicators: alarm, go, caution
+		return lipgloss.NewStyle().Bold(true)
+	default: // the off buttons
+		return lipgloss.NewStyle().Faint(true)
+	}
 }
 
 // gradientColor returns the scheme's blue-to-peach gradient at fraction f
