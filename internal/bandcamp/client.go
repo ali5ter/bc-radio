@@ -64,6 +64,11 @@ type Options struct {
 
 	// PageTTL bounds the disk page cache; it defaults to 24h.
 	PageTTL time.Duration
+
+	// Reload forces a fresh fetch of every page: the disk page cache is
+	// bypassed for the whole client, so the walk re-fetches (and re-caches)
+	// and the signed stream URLs it re-derives are fresh too.
+	Reload bool
 }
 
 // Client is a Bandcamp scraper. It implements contract.Library and
@@ -78,6 +83,7 @@ type Client struct {
 	stream     *http.Client // audio: header deadline only, the body is fully buffered before decode
 	backoff    time.Duration
 	cache      *pageCache
+	reload     bool // -reload: every getHTML bypasses the disk page cache
 	urls       *urlCache
 
 	// indexDone and indexTotal are the Tracks walk's progress for
@@ -114,6 +120,7 @@ func New(opts Options) (*Client, error) {
 		stream:     streamClient(),
 		backoff:    retryBaseBackoff,
 		cache:      &pageCache{dir: dir, ttl: ttl},
+		reload:     opts.Reload,
 		urls:       &urlCache{},
 	}, nil
 }
@@ -202,12 +209,14 @@ func (c *Client) do(ctx context.Context, u string) (*http.Response, error) {
 }
 
 // getHTML fetches a page as HTML, served from the disk page cache when a
-// fresh entry exists, unless force is set. It also returns the URL the
-// request ended at after redirects: a /music request for a single-release
-// account ends at the release page, and a cached read must still know that
-// (see Albums). When no redirect occurred the final URL is u.
+// fresh entry exists, unless force is set or the client was built with
+// Reload (which bypasses the cache for every page of the launch — the
+// -reload flag). It also returns the URL the request ended at after
+// redirects: a /music request for a single-release account ends at the
+// release page, and a cached read must still know that (see Albums). When
+// no redirect occurred the final URL is u.
 func (c *Client) getHTML(ctx context.Context, u string, force bool) (string, string, error) {
-	if !force {
+	if !force && !c.reload {
 		if page, final, ok := c.cache.get(u); ok {
 			return page, final, nil
 		}

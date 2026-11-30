@@ -29,6 +29,7 @@ type options struct {
 	identity      string
 	cacheDir      string
 	pageTTL       time.Duration
+	reload        bool
 	volume        float64
 	crossfade     time.Duration
 	theme         string
@@ -44,6 +45,7 @@ var (
 	flagIdentity  string
 	flagCacheDir  string
 	flagPageTTL   time.Duration
+	flagReload    bool
 	flagVolume    float64
 	flagCrossfade time.Duration
 	flagTheme     string
@@ -81,6 +83,7 @@ func init() {
 	// The registered default is zero, which the client maps to 24h: a
 	// non-zero default would make cobra print the raw "24h0m0s" spelling.
 	f.DurationVar(&flagPageTTL, "page-ttl", 0, "how long parsed Bandcamp pages stay in the local cache (default 24h)")
+	f.BoolVarP(&flagReload, "reload", "r", false, "re-fetch every page and force a fresh build of the track index, refreshing the cache and the stream URLs")
 	f.Float64Var(&flagVolume, "volume", 1, "the starting volume, from 0 (silent) to 1 (full)")
 	f.DurationVar(&flagCrossfade, "crossfade", 0, "how long tracks crossfade into each other on an equal-power curve (0 = a clean gapless switch, the default)")
 	f.StringVarP(&flagTheme, "theme", "t", "auto", "the interface theme: auto (follows the terminal), dark, light or mono; an explicit choice is remembered for the next launch")
@@ -119,6 +122,7 @@ func (o options) newClient() (*bandcamp.Client, error) {
 		Identity: o.identity,
 		CacheDir: o.cacheDir,
 		PageTTL:  o.pageTTL,
+		Reload:   o.reload,
 	})
 }
 
@@ -137,6 +141,7 @@ func run(_ *cobra.Command, _ []string) error {
 		identity:  flagIdentity,
 		cacheDir:  flagCacheDir,
 		pageTTL:   flagPageTTL,
+		reload:    flagReload,
 		volume:    flagVolume,
 		crossfade: flagCrossfade,
 		theme:     flagTheme,

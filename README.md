@@ -66,6 +66,7 @@ Stopping the radio (toggle with `d`) simply means only play tracks you've queued
 | `-identity` | Bandcamp identity cookie (optional; must be given with `-session`) |
 | `-cache-dir` | Page cache directory (default `$XDG_CACHE_HOME/bc-radio`) |
 | `-page-ttl` | How long parsed Bandcamp pages stay in the cache (default `24h`) |
+| `-reload` | Re-fetch every page and force a fresh build of the track index, refreshing the cache and the stream URLs |
 | `-volume` | Starting volume, 0 to 1 (default `1`) |
 | `-crossfade` | How long tracks blend into each other on an equal-power curve (default `0`) |
 | `-theme` | Interface theme: `auto` (follows the terminal), `dark`, `light` or `mono` — see Themes |
@@ -88,8 +89,8 @@ releases, and their tracks with durations — print it, and exit without opening
 ```
 
 The index walks the page cache: parsed Bandcamp pages that stay on disk for `-page-ttl`
-(24 h by default). To force a fresh walk, pass a short `-page-ttl` (`1s` re-fetches every
-page) or point `-cache-dir` at an empty directory.
+(24 h by default). Pass `-reload` to force a fresh build of the track index: every page is
+re-fetched, and the cache and the stream URLs refresh with it.
 
 ## Keybindings
 

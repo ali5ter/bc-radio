@@ -196,6 +196,61 @@ func TestTracksCachesPages(t *testing.T) {
 	}
 }
 
+// TestReloadForcesTheWalk pins the -reload contract (Options.Reload): a
+// client built with it re-fetches every page even when a fresh cache entry
+// exists, and the fresh fetch re-lands in the cache, so the next unflagged
+// launch inside the TTL is fast again.
+func TestReloadForcesTheWalk(t *testing.T) {
+	t.Parallel()
+	var hitsFollowing, hitsMusic, hitsAlbum int
+	mux := http.NewServeMux()
+	mux.HandleFunc("/testuser/following/artists_and_labels",
+		countingHandler(htmlOK(followingPage(namedFollowingBlob([2]string{"Solo", "solo"}))), &hitsFollowing))
+	mux.HandleFunc("/solo/music", countingHandler(htmlOK(musicPage(releaseCard(6001, 100, "ep", "Solo EP", 1))), &hitsMusic))
+	mux.HandleFunc("/solo/album/ep",
+		countingHandler(htmlOK(tralbumPage(tralbumJSON(6001, "solo", "Solo", "ep", "Solo EP", 100,
+			tralbumTrack{ID: 1, TrackID: 1, Title: "Solo 1", TrackNum: 1, Duration: 60}))), &hitsAlbum))
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	// Separate clients sharing one cache dir: the shape of repeated
+	// launches, the cache the only thing that carries across.
+	dir := t.TempDir()
+	client := func(reload bool) *Client {
+		t.Helper()
+		c, err := New(Options{Username: "testuser", BaseURL: srv.URL, CacheDir: dir, Reload: reload})
+		if err != nil {
+			t.Fatalf("New: %v", err)
+		}
+		c.backoff = time.Millisecond
+		return c
+	}
+	check := func(step string, want int) {
+		t.Helper()
+		if hitsFollowing != want || hitsMusic != want || hitsAlbum != want {
+			t.Fatalf("%s: the walk hit the network %d/%d/%d times, want %d/%d/%d",
+				step, hitsFollowing, hitsMusic, hitsAlbum, want, want, want)
+		}
+	}
+	ctx := context.Background()
+	if _, err := client(false).Tracks(ctx); err != nil {
+		t.Fatalf("first walk: %v", err)
+	}
+	check("first walk", 1)
+	if _, err := client(false).Tracks(ctx); err != nil {
+		t.Fatalf("cached walk: %v", err)
+	}
+	check("cached walk (fresh client, same cache)", 1) // no hits: the disk cache serves
+	if _, err := client(true).Tracks(ctx); err != nil {
+		t.Fatalf("reload walk: %v", err)
+	}
+	check("reload walk", 2) // every page re-fetched
+	if _, err := client(false).Tracks(ctx); err != nil {
+		t.Fatalf("post-reload walk: %v", err)
+	}
+	check("post-reload walk", 2) // the reload re-cached; no hits
+}
+
 // TestTracksBatchCap: the >20 embed cap surfaces as a partial-list note,
 // cascading into per-artist skips when every /music page is also missing.
 func TestTracksBatchCap(t *testing.T) {

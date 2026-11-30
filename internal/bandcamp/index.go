@@ -21,10 +21,12 @@ import (
 // hard stop: there is nothing to walk.)
 //
 // Every page the walk reads goes through the shared disk page cache, so a
-// rebuild after the TTL is the only time the network is touched again. The
-// walk also warms that cache for the releases it reads: Open re-resolves
-// signed stream URLs from the same album pages, so the first radio pick
-// after a rebuild opens without fetching the album page a second time.
+// rebuild after the TTL is the only time the network is touched again —
+// unless the client was built with Reload (the -reload flag), which
+// re-fetches every page. The walk also warms that cache for the releases it
+// reads: Open re-resolves signed stream URLs from the same album pages, so
+// the first radio pick after a rebuild opens without fetching the album
+// page a second time.
 //
 // The walk is sequential on purpose: it is a one-time-per-day cost, and a
 // polite rate is the difference between a cache warm-up and a 429 storm.
