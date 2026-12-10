@@ -3,6 +3,23 @@
 All notable changes to bc-radio are recorded here. Each release follows
 [Semantic Versioning](https://semver.org/).
 
+## [v1.9.0] - 2026-12-10
+
+### Added
+
+- **Linux builds** (issue #28): releases now ship
+  `bc-radio_linux_amd64.tar.gz` / `bc-radio_linux_arm64.tar.gz` archives
+  and matching `.deb` packages beside the macOS binaries and the brew
+  formula. The `.deb`s target 64-bit Debian including Raspberry Pi OS —
+  Debian Trixie and Bookworm both resolve the ALSA runtime through the
+  package's `libasound2t64 | libasound2` dependency — and install with
+  `sudo apt install ./bc-radio_VERSION_linux_ARCH.deb`. Linux audio is
+  cgo + ALSA and cannot cross-compile from macOS, so each architecture
+  builds on its own native runner (amd64 and arm64) and is smoke-run
+  before anything publishes; the legs append their artifacts to the
+  release the macOS leg creates. 32-bit (armhf) is not built — on a
+  32-bit Pi OS, build from source.
+
 ## [v1.8.0] - 2026-12-10
 
 ### Added
