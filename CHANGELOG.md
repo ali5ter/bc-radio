@@ -3,6 +3,20 @@
 All notable changes to bc-radio are recorded here. Each release follows
 [Semantic Versioning](https://semver.org/).
 
+## [v1.12.0] - 2026-12-10
+
+### Added
+
+- The **header highlight sweep** (issue #18's last visual item): once a
+  minute, ±10 s jittered per launch so the eye never learns it on the
+  beat, a highlight crosses the header's two quiet dash rules — an
+  eight-cell fade from the dim rule through the visual colour to a bold
+  accent head, at forty cells a second. It runs on the tick clock minus
+  pauses, so a paused app holds the sweep where it stands with every
+  other motion in the frame; an idle radio still sweeps. In the mono
+  theme the ramp's colours are the terminal default and it reads as
+  weight, like the rest of mono.
+
 ## [v1.11.0] - 2026-12-10
 
 ### Added
