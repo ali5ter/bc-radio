@@ -713,15 +713,24 @@ func (a *App) renderHelp() string {
 // starts at once when the engine is idle (the contract's Queue-on-idle
 // behaviour), so the wording primes that expectation instead of the older
 // "open / queue", which read as queue-and-carry-on-browsing (issue #10).
-// At 80 columns the "x remove from queue" hint drops (it is documented in
-// the help overlay) so the navigation hints, including "l or esc back",
-// stay whole; the select/queue hints are the last to go.
+// At 80 columns the "x remove from queue" and "/ search" hints drop (both
+// are documented in the help overlay) so the navigation hints, including
+// "l or esc back", stay whole; the select/queue hints are the last to go.
+// In search mode the row is the prompt's own keys instead (issue #25).
 func (a *App) renderLibraryHelp() string {
+	if a.search.on {
+		return fitHints(a.width, "   ",
+			hint{"↑/↓", "select", 90},
+			hint{"enter", "queue (starts if idle)", 85},
+			hint{"esc", "close search", 80},
+		)
+	}
 	return fitHints(a.width, "   ",
 		hint{"↑/↓", "select", 90},
 		hint{"←/→", "column", 80},
 		hint{"enter", "queue (starts if idle)", 85},
 		hint{"x", "remove from queue", 50},
+		hint{"/", "search", 55},
 		hint{"l or esc", "back", 60},
 	)
 }
@@ -760,11 +769,19 @@ func (a *App) viewLibrary() string {
 	if cw < 18 {
 		cw = 18
 	}
-	cols := make([]string, 3)
-	for i := range cols {
-		cols[i] = a.browserColumn(i, cw, colH)
+	var body string
+	if a.search.on {
+		// Search mode collapses the three columns into one ranked list
+		// (issue #25): a query spans artists, albums and tracks, and
+		// splitting the matches over the columns would hide the ranking.
+		body = place(w, a.searchColumn(w, colH))
+	} else {
+		cols := make([]string, 3)
+		for i := range cols {
+			cols[i] = a.browserColumn(i, cw, colH)
+		}
+		body = lipgloss.JoinHorizontal(lipgloss.Left, cols...)
 	}
-	body := lipgloss.JoinHorizontal(lipgloss.Left, cols...)
 	help := place(w, a.renderLibraryHelp())
 	lines := append([]string(nil), header...)
 	lines = append(lines, "", place(w, a.libraryTitleRow()), place(w, body), help)
@@ -817,6 +834,37 @@ func (a *App) browserColumn(col, cw, h int) string {
 		header, lipgloss.JoinVertical(lipgloss.Left, lines...)))
 }
 
+// searchColumn renders the search mode's single list (issue #25): a
+// prompt header carrying the live query and the match count, then the
+// viewport of results, the selection marked the way the browser columns
+// mark it — the full-column highlight bar, the accent arrow. Every row
+// is prefixed with its level (artist / album / track), so the ranked
+// tiers stay readable in one mixed list.
+func (a *App) searchColumn(w, h int) string {
+	s := &a.search
+	header := styleAccentB.Render(" search: " + s.query)
+	if n := len(s.results); n > 0 {
+		header += styleDim.Render(fmt.Sprintf(" (%d)", n))
+	} else if s.query != "" {
+		header += styleDim.Render(" (no matches)")
+	}
+	kinds := [3]string{"artist ", "album  ", "track  "}
+	var lines []string
+	for i := s.scroll; i < len(s.results) && len(lines) < h; i++ {
+		row := kinds[s.results[i].kind] + " " + clip(s.results[i].label, w-12)
+		if i == s.sel {
+			lines = append(lines, styleHighlight.Width(w-2).Render(styleAccentB.Render("→ "+row)))
+		} else {
+			lines = append(lines, styleDim.Render("  "+row))
+		}
+	}
+	for len(lines) < h {
+		lines = append(lines, "")
+	}
+	return place(w, lipgloss.JoinVertical(lipgloss.Left,
+		header, lipgloss.JoinVertical(lipgloss.Left, lines...)))
+}
+
 // viewHelp is the full help overlay. Sections are scoped to the screen the
 // overlay is open on, because several keys are no-ops off their own screen
 // (visualizer and transport keys act on the player; browser keys act on the
@@ -836,6 +884,7 @@ func (a *App) viewHelp() string {
 		lines = append(lines,
 			styleDimB.Render("library"),
 			"  ↑/↓ select   ←/→ column   enter open / queue",
+			"  /          search across artists, albums and tracks",
 			"  x remove from queue   esc back to player",
 		)
 	} else {

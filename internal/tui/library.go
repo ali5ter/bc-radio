@@ -2,10 +2,39 @@ package tui
 
 import (
 	"context"
+	"sort"
+	"strings"
 
 	"charm.land/bubbletea/v2"
 	"github.com/ali5ter/bc-radio/internal/contract"
 )
+
+// sortArtistsForDisplay puts the library's artist column in alphabetical
+// order (issue #25), case-insensitive and stable, so equal names keep
+// their follow order. This is the library screen's display order only:
+// the radio's index walk and the exports keep the client's follow order.
+func sortArtistsForDisplay(artists []contract.Artist) {
+	sort.SliceStable(artists, func(i, j int) bool {
+		return strings.ToLower(artists[i].Name) < strings.ToLower(artists[j].Name)
+	})
+}
+
+// sortAlbumsForDisplay orders an artist's releases newest first by
+// release date (issue #25). The /music listing carries no dates; Albums
+// enriches them best-effort from the pages the index walk cached, so a
+// release with no known date — and the synthetic singles grouping, which
+// has no page to date it — keeps its page order after the dated ones.
+// The sort is stable: a listing with no dates at all (a cold cache)
+// comes through in page order, untouched.
+func sortAlbumsForDisplay(albums []contract.Album) {
+	sort.SliceStable(albums, func(i, j int) bool {
+		di, dj := albums[i].ReleaseDate, albums[j].ReleaseDate
+		if di.IsZero() != dj.IsZero() {
+			return dj.IsZero() // a dated release precedes an undated one
+		}
+		return di.After(dj) // newest first
+	})
+}
 
 // Messages carrying the results of library fetches. Each carries enough
 // identity to be matched against what is currently selected, so a slow

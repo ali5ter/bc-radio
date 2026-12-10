@@ -413,3 +413,62 @@ func TestParseMusicAbsoluteHrefs(t *testing.T) {
 		t.Errorf("single = %+v, want slug too-late-now-soulwax-remix", singles[0])
 	}
 }
+
+// TestAlbumsEnrichesReleaseDatesFromCache (issue #25): the /music listing
+// carries no dates, but the album pages the index walk fetches do — and
+// they sit in the page cache. Albums dates every release it can from
+// there, with no network: a cold cache leaves the zero value (the
+// library then keeps the page order), a warm one carries the real date.
+func TestAlbumsEnrichesReleaseDatesFromCache(t *testing.T) {
+	t.Parallel()
+	srv := fixtureServer(t)
+	c := testClient(t, srv, "mrtw")
+	artist := artistWith("mrtw", "")
+	ctx := context.Background()
+
+	find := func(albums []contract.Album, slug string) contract.Album {
+		for _, al := range albums {
+			if al.Slug == slug {
+				return al
+			}
+		}
+		t.Fatalf("no album %q in %v", slug, titles(albums))
+		return contract.Album{}
+	}
+
+	// Cold cache: the listing's dates stay zero.
+	albums, err := c.Albums(ctx, artist)
+	if err != nil {
+		t.Fatalf("Albums: %v", err)
+	}
+	if got := find(albums, "bad-street").ReleaseDate; !got.IsZero() {
+		t.Errorf("cold-cache ReleaseDate = %v; want the zero value", got)
+	}
+
+	// Warm the cache with the album page exactly as the walk's fetch
+	// would, and the same listing dates the release from it.
+	albumURL := c.pageURL(artistHost(artist), "/album/bad-street")
+	page, final, err := c.fetchHTML(ctx, albumURL)
+	if err != nil {
+		t.Fatalf("fetch album page: %v", err)
+	}
+	c.cache.put(albumURL, page, final)
+
+	again, err := c.Albums(ctx, artist)
+	if err != nil {
+		t.Fatalf("Albums (warm): %v", err)
+	}
+	got := find(again, "bad-street").ReleaseDate
+	if got.IsZero() {
+		t.Fatal("warm-cache ReleaseDate is zero; want the date from the cached album page")
+	}
+	if want := time.Date(2011, 8, 12, 0, 0, 0, 0, time.UTC); !got.Equal(want) {
+		t.Errorf("ReleaseDate = %v; want %v", got, want)
+	}
+	// The singles grouping has no page to date it: it stays zero.
+	for _, al := range again {
+		if al.Single && !al.ReleaseDate.IsZero() {
+			t.Errorf("the singles grouping gained a date (%v); it has no album page", al.ReleaseDate)
+		}
+	}
+}

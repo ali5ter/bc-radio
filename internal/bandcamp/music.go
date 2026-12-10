@@ -39,7 +39,8 @@ type singleCard struct {
 }
 
 // Albums returns the artist's releases in minimal form (Slug, Title,
-// ArtID, plus the ID and BandID the cards also carry): the page's
+// ArtID, plus the ID and BandID the cards also carry, and ReleaseDate
+// best-effort from the page cache — see enrichReleaseDates): the page's
 // static cards in page order, then the client batch's (see
 // parseMusic). It implements contract.Library.
 //
@@ -89,7 +90,30 @@ func (c *Client) Albums(ctx context.Context, a contract.Artist) ([]contract.Albu
 			Single: true,
 		})
 	}
+	c.enrichReleaseDates(artistHost(a), albums)
 	return albums, nil
+}
+
+// enrichReleaseDates fills in the release dates a /music listing cannot
+// carry (issue #25): the album pages the radio's index walk fetches hold
+// them, and they sit in the page cache. A cache hit dates the album; a
+// miss, an unparsable page or a page without a date leaves the zero
+// value. Never a network fetch — a listing must not turn into a fan-out
+// of album fetches. The library screen sorts on what this knows: dates
+// when the index has walked, page order until it has.
+func (c *Client) enrichReleaseDates(host string, albums []contract.Album) {
+	for i := range albums {
+		if albums[i].Single || !albums[i].ReleaseDate.IsZero() {
+			continue
+		}
+		page, ok := c.cachedPage(c.pageURL(host, "/album/"+albums[i].Slug))
+		if !ok {
+			continue
+		}
+		if rel, err := parseTralbum(page); err == nil {
+			albums[i].ReleaseDate = rel.Album.ReleaseDate
+		}
+	}
 }
 
 // redirectRelease reports the release kind and slug when a /music request

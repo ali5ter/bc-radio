@@ -516,8 +516,10 @@ func TestRenderHelp(t *testing.T) {
 }
 
 // TestFitHintsLibrary pins the library row's narrower trade: at 80 columns
-// the "x remove from queue" hint drops (it is in the help overlay) so the
-// back-navigation hint displays in full instead of being cut to "l or esc b".
+// the "x remove from queue" and "/ search" hints drop (they are in the help
+// overlay) so the back-navigation hint displays in full instead of being
+// cut to "l or esc b". A wide row carries everything, the search hint
+// included (issue #25).
 func TestFitHintsLibrary(t *testing.T) {
 	a := &App{width: 80}
 	out := stripANSI(a.renderLibraryHelp())
@@ -526,8 +528,23 @@ func TestFitHintsLibrary(t *testing.T) {
 			t.Errorf("library help row lost %q: %q", want, out)
 		}
 	}
-	if strings.Contains(out, "remove from queue") {
-		t.Errorf("library help row at 80 cols should have dropped the remove hint: %q", out)
+	for _, dropped := range []string{"remove from queue", "/ search"} {
+		if strings.Contains(out, dropped) {
+			t.Errorf("library help row at 80 cols should have dropped %q: %q", dropped, out)
+		}
+	}
+
+	wide := &App{width: 120}
+	if out := stripANSI(wide.renderLibraryHelp()); !strings.Contains(out, "/ search") {
+		t.Errorf("library help row at 120 cols lost the search hint: %q", out)
+	}
+
+	// In search mode the row is the prompt's own keys.
+	searching := &App{width: 80}
+	searching.search.on = true
+	if out := stripANSI(searching.renderLibraryHelp()); !strings.Contains(out, "esc close search") ||
+		strings.Contains(out, "column") {
+		t.Errorf("search-mode help row = %q; want the prompt's keys only", out)
 	}
 }
 

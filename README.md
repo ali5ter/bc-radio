@@ -145,10 +145,24 @@ re-fetched, and the cache and the stream URLs refresh with it.
 | `↑` / `↓` | Select | Library |
 | `←` / `→` | Change column (artists → albums → tracks) | Library |
 | `enter` | Open the selected artist, or queue the selected album or track | Library |
+| `/` | Search across artists, albums and tracks | Library |
 | `x` | Remove the selected track from the queue | Library |
-| `esc` | Back to the player | Library |
+| `esc` | Back to the player (in search: close the prompt) | Library |
 | `?` | This keybinding overlay (any key dismisses it) | Anywhere |
 | `q` / `ctrl+c` | Quit | Anywhere |
+
+## Library
+
+The library screen (`l`) lists your followed artists alphabetically, each artist's
+releases newest first, and each release's tracks in their album order. Release dates
+come from the album pages the track-index walk caches locally, so an artist can show
+Bandcamp's own page order until the walk has reached their discography.
+
+`/` opens the search: one query matching across artists, albums and tracks of the
+whole built index, ranked in that order. Type to filter — the list updates as you
+type — then `enter` opens the artist, queues the whole album, or queues the track
+(the prompt stays open, so several tracks queue in a row). `esc` closes it. The
+search runs over the radio's index, so it opens once the index has built.
 
 ## Themes
 

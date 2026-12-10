@@ -35,6 +35,7 @@ const (
 	actBack
 	actHelp
 	actQuit
+	actSearch
 )
 
 // actionFor maps a key press to an action, or actNone for unbound keys.
@@ -82,6 +83,8 @@ func actionFor(msg tea.KeyPressMsg) action {
 			return actLibrary
 		case "x":
 			return actRemove
+		case "/":
+			return actSearch
 		case "+", "=":
 			return actVolumeUp
 		case "-", "_":

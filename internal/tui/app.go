@@ -96,7 +96,8 @@ type App struct {
 	player   contract.Player
 	playlist *playlist
 	browser  *browser
-	splash   *cassette // the build-the-index splash, the player body's owner until the index lands
+	search   searchState // the library screen's search mode (issue #25)
+	splash   *cassette   // the build-the-index splash, the player body's owner until the index lands
 
 	bands       []float64
 	scope       []float64 // the analyser's recent samples, for the scope visualizer
@@ -269,7 +270,10 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case artistsMsg:
 		// A partial list (the >20 batch-cap note) still lands the artists
-		// it read: only an empty failure leaves the library empty.
+		// it read: only an empty failure leaves the library empty. The
+		// column reads alphabetically (issue #25); the index walk keeps
+		// its own order.
+		sortArtistsForDisplay(m.artists)
 		a.browser.artists = m.artists
 		a.browser.selArtist = 0
 		a.browser.scroll[0] = 0
@@ -314,6 +318,9 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// Drop stale responses: the selection has moved on.
 		if a.browser.selArtist < len(a.browser.artists) &&
 			a.browser.artists[a.browser.selArtist].BandID == m.artist.BandID {
+			// Newest first when the dates are known; page order until
+			// the index walk has cached them (issue #25).
+			sortAlbumsForDisplay(m.albums)
 			a.browser.albums = m.albums
 			a.browser.albumArtist = m.artist
 			a.browser.albumsFor = m.artist.BandID
@@ -385,6 +392,12 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 
 	case tea.KeyPressMsg:
+		if a.screen == screenLibrary && a.search.on {
+			// The search prompt owns the keyboard: printable text types
+			// into the query — space included, which is not play/pause
+			// here — and only the prompt's own keys act.
+			return a.handleSearchKey(m)
+		}
 		act := actionFor(m)
 		if a.help {
 			// Any key dismisses the overlay — except quit: q and ctrl+c
@@ -953,6 +966,8 @@ func (a *App) handleLibraryKey(act action) tea.Cmd {
 		return a.activateBrowser()
 	case actRemove:
 		a.removeBrowserTrack()
+	case actSearch:
+		a.openSearch()
 	case actLibrary, actBack:
 		a.screen = screenPlayer
 	}

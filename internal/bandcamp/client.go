@@ -229,6 +229,15 @@ func (c *Client) getHTML(ctx context.Context, u string, force bool) (string, str
 	return page, final, nil
 }
 
+// cachedPage serves a page from the disk cache only — never the network.
+// The best-effort release-date enrichment reads it (issue #25): pages the
+// index walk already fetched are free to re-read, and a listing must not
+// turn into a fan-out of album fetches.
+func (c *Client) cachedPage(u string) (string, bool) {
+	page, _, ok := c.cache.get(u)
+	return page, ok
+}
+
 // fetchHTML GETs the page at u and returns its body and the final request
 // URL (the end of the redirect chain; equal to u when none occurred),
 // translating the not-found and non-200 statuses into errors for the
