@@ -3,6 +3,34 @@
 All notable changes to bc-radio are recorded here. Each release follows
 [Semantic Versioning](https://semver.org/).
 
+## [v1.8.0] - 2026-12-10
+
+### Added
+
+- A `-reload` flag: re-fetch every page and force a fresh build of the
+  track index, refreshing both the page cache and the stream URLs. Normal
+  launches lean on the 24-hour page cache and self-heal page by page; this
+  is for the moment you want the whole library rebuilt *now* — after
+  following a new band on Bandcamp, say.
+
+### Changed
+
+- The cassette splash is now a true **port** of the ascii-magic
+  cassette-tape-reels piece (v1.7.0 drew a house-palette icon after it):
+  the piece's own 92×32 canvas, scaled and centred in the region with the
+  deck background to the region's edge, in the piece's own 31 material
+  colours (mono keeps the weight ladder), moving on the reference's
+  closed-form 26-second play / 4-second rewind cycle — the deck plays and
+  then rewinds instead of easing with the walk. The strip carries the
+  reference's semantic content — the COUNT window, the 0–640 tape counter,
+  the buttons, the transport word and the play head — all-or-nothing: a
+  word that would lose a letter at the current scale is dropped whole.
+  The exposed tape runs along the shell's bottom edge under the head, and
+  the walk's real progress lives in the footer: a bar of one cell per
+  band, then the count. The label keeps the reference's writing and
+  nothing else — "A", the "bandcamp fav mix" name, "C60", its stripe, and
+  "SIDE A" / "NR · TYPE I" below the window.
+
 ## [v1.7.0] - 2026-11-28
 
 ### Added
