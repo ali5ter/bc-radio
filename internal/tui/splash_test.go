@@ -275,13 +275,15 @@ func TestSplashCycle(t *testing.T) {
 }
 
 // The label keeps the reference's writing — where the reference reads "late
-// night drive mix" ours reads "bandcamp favs mix" (Alister's 2026-11-29
-// call) — and carries nothing of the rejected v1.7.0 writing: no "bc-radio",
-// no "BUILDING TRACK INDEX", no percentage over the C60, no band counter.
+// night drive mix" ours reads "bandcamp fav mix" (Alister's 2026-11-29
+// call, name settled 2026-11-30) — and carries nothing of the rejected
+// v1.7.0 writing: no "bc-radio", no "BUILDING TRACK INDEX", no percentage
+// over the C60, no band counter, and no underscore rule under the mix name
+// (the label's field is its own colour — Alister's 2026-11-30).
 // The progress is the footer's standing line; the deck is the celebration.
 func TestSplashLabelWriting(t *testing.T) {
 	plain := stripANSI(newCassette().Render(splashFrame{w: 92, h: 32})) // the reference's scale: the writing is lossless
-	if !strings.Contains(plain, "bandcamp favs mix") {
+	if !strings.Contains(plain, "bandcamp fav mix") {
 		t.Fatalf("the label should carry the mix name, got:\n%s", plain)
 	}
 	if !strings.Contains(plain, "C60") {
@@ -290,7 +292,7 @@ func TestSplashLabelWriting(t *testing.T) {
 	if !strings.Contains(plain, "SIDE A") {
 		t.Fatalf("the label should carry SIDE A, got:\n%s", plain)
 	}
-	for _, banned := range []string{"bc-radio", "BUILDING TRACK INDEX", "STANDBY", "BANDS", "%"} {
+	for _, banned := range []string{"bc-radio", "BUILDING TRACK INDEX", "STANDBY", "BANDS", "%", "_"} {
 		if strings.Contains(plain, banned) {
 			t.Errorf("the rejected v1.7.0 writing %q must not appear on the deck", banned)
 		}

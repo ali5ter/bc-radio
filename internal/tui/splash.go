@@ -14,13 +14,26 @@
 // deck background extending to the region's edges, so the cassette sits in
 // the middle of the screen.
 //
+// The piece's canvas is 92 × 32 cells; below that scale the port samples
+// the reference raster the way the piece writes it — every expression at
+// the integer reference cell a region cell's centre falls in, never at the
+// centre itself (a centre sits half a cell off, and the reference's
+// row-quantised expressions — the label's stripe, the window's light band,
+// the chin's taper — shift a row with it). The writing is text, not
+// pixels: at the reference's scale a glyph keeps its reference cell, below
+// it one screen cell — a compressed mix name loses letters and reads as a
+// different word ("SDE A" is not "SIDE A"; Alister's 2026-11-30), so it is
+// written at its own size, anchored to the scaled position, and the strip's
+// content keeps the reference's gaps as one cell between neighbours.
+//
 // The label keeps the reference's writing — "A", the mix name (which reads
-// "bandcamp favs mix"), "C60", its stripe, and "SIDE A" / "NR · TYPE I"
+// "bandcamp fav mix"), "C60", its stripe, and "SIDE A" / "NR · TYPE I"
 // below the window — and nothing else: no "bc-radio", no "BUILDING TRACK
-// INDEX", no progress. The progress is the footer's standing line, now with
-// a bar over the band count, and the deck's counter is the reference's tape
-// counter (0-640), not a song count: the deck is the celebration, the
-// footer is the status.
+// INDEX", no progress, and no underscore rule under the mix name (the
+// label's field is its own colour — Alister's 2026-11-30). The progress is
+// the footer's standing line, now with a bar over the band count, and the
+// deck's counter is the reference's tape counter (0-640), not a song count:
+// the deck is the celebration, the footer is the status.
 //
 // The palette is the piece's own (styles.go): the material colours in the
 // colour themes, the weight ladder in mono. A paused Render holds every
@@ -502,8 +515,8 @@ func (c *cassette) drawShell(w, h, ox, oy int, s float64) {
 		}
 	}
 	// The screws, the bottom holes, and the label's writing — the reference
-	// writes its mix name here; ours reads the bandcamp favs' (Alister's
-	// 2026-11-29 call).
+	// writes its mix name here; ours reads "bandcamp fav mix" (Alister's
+	// 2026-11-29 call, name settled 2026-11-30).
 	for _, p := range [][2]float64{{8, 2}, {83, 2}, {8, 26}, {83, 26}, {45, 24}} {
 		x, row := cell(ox, oy, s, p[0], p[1])
 		put(c.sGrid, c.sIdx, w, h, x, row, '●', hubBase+2)
@@ -513,9 +526,8 @@ func (c *cassette) drawShell(w, h, ox, oy int, s float64) {
 		put(c.sGrid, c.sIdx, w, h, x, row, '■', winBase)
 	}
 	textScaled(c.sGrid, c.sIdx, w, h, ox, oy, s, shellX0+6, 4, "A", labelBase+4)
-	textScaled(c.sGrid, c.sIdx, w, h, ox, oy, s, shellX0+10, 4, "bandcamp favs mix", labelBase+6)
+	textScaled(c.sGrid, c.sIdx, w, h, ox, oy, s, shellX0+10, 4, "bandcamp fav mix", labelBase+6)
 	textScaled(c.sGrid, c.sIdx, w, h, ox, oy, s, shellX1-10, 4, "C60", labelBase+5)
-	textScaled(c.sGrid, c.sIdx, w, h, ox, oy, s, shellX0+10, 6, strings.Repeat("_", labelX1-12-labelX0-10+1), labelBase+1)
 	textScaled(c.sGrid, c.sIdx, w, h, ox, oy, s, shellX0+6, 21, "SIDE A", uiBase)
 	textScaled(c.sGrid, c.sIdx, w, h, ox, oy, s, shellX1-15, 21, "NR  ·  TYPE I", uiBase+1)
 }
