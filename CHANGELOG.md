@@ -3,6 +3,44 @@
 All notable changes to bc-radio are recorded here. Each release follows
 [Semantic Versioning](https://semver.org/).
 
+## [v1.10.0] - 2026-12-10
+
+### Added
+
+- A **config file** (issue #23): `$XDG_CONFIG_HOME/bc-radio/config`
+  holds defaults for `username`, `theme`, `volume`, `crossfade`,
+  `page_ttl` and `cache_dir` in a btop-flavoured format — one
+  `key = value` per line, whole-line `#` comments, no new dependency.
+  A command-line flag always beats the file, and a file that exists
+  but does not parse fails the launch with the offending line number —
+  nothing is silently ignored. The Bandcamp cookies stay flag-only on
+  purpose: a config file gets backed up and shared, a session cookie
+  should not. The commented template ships as `examples/config`, and
+  with `username` set in the file a bare `bc-radio` launches.
+- **Custom themes** (issue #22): theme definition files under
+  `$XDG_CONFIG_HOME/bc-radio/themes/` give the interface a palette of
+  your own — the scheme's nine semantic colours (`accent`, `visual`,
+  `dim`, `warn`, `bad`, `transient_bg`, `highlight`, `spectrum_low`,
+  `spectrum_high`) as `#rrggbb` hex in the same `key = value` format.
+  A user file also overrides a builtin `dark` or `light`; `auto` and
+  `mono` stay builtin behaviours. Theme files are strict — all nine
+  keys or an error, never a half-applied palette; a broken remembered
+  theme falls back to `auto` with a one-line notice, a broken
+  explicitly requested one fails the launch. `examples/themes/` ships
+  the two builtin palettes as override templates plus `nord`,
+  `catppuccin-mocha` and `gruvbox-dark` after those MIT-licensed
+  palettes.
+
+### Changed
+
+- `-username` is no longer required on the command line — the config
+  file can supply it; launching with neither prints an actionable
+  error naming the config path.
+- An explicit `-theme` choice is remembered in the config file
+  (`theme = <name>`), rewritten line-by-line so comments survive. It
+  replaces the one-line `theme` file of earlier releases, which is
+  still read as an upgrade fallback but never written.
+
 ## [v1.9.0] - 2026-12-10
 
 ### Added
