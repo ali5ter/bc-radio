@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"math/rand"
 	"time"
 
 	"charm.land/bubbletea/v2"
@@ -124,7 +125,15 @@ type App struct {
 
 	now        func() time.Time // the clock sample() reads; tests stamp it
 	lastSample time.Time        // the clock reading of the previous sample()
-	specDT     time.Duration    // wall clock banked since the last spectrum step
+
+	// The header highlight sweep (issue #18): sweepClock is the tick clock
+	// minus pauses, sweepNext the reading the next sweep departs at — a
+	// minute ±10 s out, jittered per launch so the eye never learns it on
+	// the beat.
+	sweepClock time.Duration
+	sweepNext  time.Duration
+	sweepRand  *rand.Rand
+	specDT     time.Duration // wall clock banked since the last spectrum step
 
 	engineNextID string         // the track in the engine's single pending slot
 	pendingLoad  bool           // a Load is in flight; transport actions wait
@@ -164,11 +173,45 @@ func New(library contract.Library, player contract.Player, themeName string, cus
 		// TrueColor is the conservative colour bet (the renderer re-encodes
 		// per profile, so the only cost is the auto theme's one-frame guess)
 		// and dark is the common background.
-		profile: colorprofile.TrueColor,
-		bgDark:  true,
+		profile:   colorprofile.TrueColor,
+		bgDark:    true,
+		sweepRand: rand.New(rand.NewSource(time.Now().UnixNano())),
 	}
+	a.sweepNext = a.sweepGap() // the first sweep leaves a minute out, ±10 s
 	a.applyThemeNow()
 	return a
+}
+
+// The sweep's pace and shape (issue #18): the head crosses the header
+// fill at sweepSpeed cells a second with an eight-cell fade tail, one run
+// is the fill plus the tail, and the gap between runs is a minute ±10 s.
+const (
+	sweepSpeed = 40.0 // cells per second
+	sweepTail  = 8    // cells of fade behind the head
+)
+
+// sweepGap draws the wait until the next sweep departs: a minute, ±10 s,
+// so the eye never learns to expect it on the beat.
+func (a *App) sweepGap() time.Duration {
+	return 50*time.Second + time.Duration(a.sweepRand.Int63n(int64(20*time.Second)))
+}
+
+// sweepRun is how long one sweep takes to cross a fill of w cells and
+// clear it with its tail.
+func sweepRun(w int) time.Duration {
+	return time.Duration(float64(w+sweepTail) / sweepSpeed * float64(time.Second))
+}
+
+// advanceSweep rolls the schedule: once the running sweep has cleared the
+// header fill, the next departure is drawn a gap out on the same clock.
+func (a *App) advanceSweep() {
+	fill := a.width - wordmarkWidth
+	if fill < 0 {
+		fill = 0
+	}
+	if a.sweepClock >= a.sweepNext+sweepRun(fill) {
+		a.sweepNext = a.sweepClock + a.sweepGap()
+	}
 }
 
 // isAuto reports whether the palette can still move with the terminal's
@@ -496,6 +539,14 @@ func (a *App) sample() {
 	a.lastSample = now
 	st := a.player.State()
 	a.state = st
+	// The header sweep runs on the tick clock minus pauses: a paused app
+	// holds the sweep where it stands, like every other motion in the
+	// frame (the house pause cue). Idle is not paused — a radio waiting
+	// is a live screen.
+	if st.Track.ID == "" || st.Playing {
+		a.sweepClock += dt
+		a.advanceSweep()
+	}
 	if st.Playing {
 		a.pos = st.Position
 	}

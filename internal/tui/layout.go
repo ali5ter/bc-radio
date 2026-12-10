@@ -159,7 +159,44 @@ func (a *App) headerArtRow(i int) string {
 	if fill < 0 {
 		fill = 0
 	}
-	return wordmarkArt[i] + styleDim.Render(strings.Repeat("─", fill))
+	return wordmarkArt[i] + a.headerFill(fill)
+}
+
+// headerFill renders one header rule's dash fill, carrying the highlight
+// sweep (issue #18) when one is running: an eight-cell fade from the dim
+// rule through the visual colour to a bold accent head, marching left to
+// right once a minute ±10 s. Before its departure, and once it has
+// cleared, the fill is the plain quiet rule. A paused app holds the
+// sweep clock, so the header freezes with the rest of the frame. The
+// runs are built with Repeat, not slices: the dash is three bytes wide,
+// and a byte-indexed slice of a cell count cuts mid-glyph.
+func (a *App) headerFill(fill int) string {
+	if fill <= 0 {
+		return ""
+	}
+	if a.sweepClock < a.sweepNext {
+		return styleDim.Render(strings.Repeat("─", fill))
+	}
+	head := int((a.sweepClock - a.sweepNext).Seconds() * sweepSpeed)
+	if head >= fill+sweepTail {
+		return styleDim.Render(strings.Repeat("─", fill))
+	}
+	lo := head - sweepTail
+	if lo < 0 {
+		lo = 0
+	}
+	hi := head + 1
+	if hi > fill {
+		hi = fill
+	}
+	var sb strings.Builder
+	sb.WriteString(styleDim.Render(strings.Repeat("─", lo)))
+	span := hi - lo
+	for x := lo; x < hi; x++ {
+		sb.WriteString(sweepStepStyle(float64(x-lo+1) / float64(span)).Render("─"))
+	}
+	sb.WriteString(styleDim.Render(strings.Repeat("─", fill-hi)))
+	return sb.String()
 }
 
 // headerGapCells is the dash gap between the wordmark and the info block:

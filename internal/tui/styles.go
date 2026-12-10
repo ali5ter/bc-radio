@@ -156,6 +156,24 @@ func customScheme(c CustomTheme) scheme {
 	}
 }
 
+// sweepStepStyle is the highlight sweep's ramp at fraction f along its tail
+// (0 the dim rule end, 1 the head): dim through the visual colour to the
+// accent, bold at the head — the header's quiet rule briefly remembering
+// the palette (issue #18). In mono every colour is the terminal default,
+// so the ramp reads as weight, like the rest of the mono theme.
+func sweepStepStyle(f float64) lipgloss.Style {
+	switch {
+	case f < 0.35:
+		return styleDim
+	case f < 0.7:
+		return styleVisual
+	case f < 1:
+		return styleAccent
+	default:
+		return styleAccentB
+	}
+}
+
 // The cassette splash's palette (issue #24): the upstream piece's own
 // 31 colours in the piece's own order — the deck, the shell, the label, the
 // tape, the window, the hubs, the deck's UI. The colour themes keep them
