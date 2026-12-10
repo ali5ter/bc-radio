@@ -1,0 +1,72 @@
+name: Linux package snapshot
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+# Validates the Linux release legs (issue #28) without a tag: each native
+# runner builds, smokes, and runs goreleaser in snapshot mode, which
+# writes every artifact (tar.gz, .deb, checksums) to dist/ and publishes
+# nothing. Run this after touching .goreleaser.linux-*.yaml or the linux
+# jobs in release.yml, and before cutting a tag.
+jobs:
+  amd64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install ALSA headers
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+
+      - name: Build and smoke
+        run: |
+          CGO_ENABLED=1 go build -o bc-radio-linux-amd64 ./cmd/bc-radio
+          timeout -s KILL 10 ./bc-radio-linux-amd64 -h > /tmp/help-amd64.txt
+          head -1 /tmp/help-amd64.txt
+
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: latest
+          args: release --snapshot --clean -f .goreleaser.linux-amd64.yaml
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Inspect the artifacts
+        run: |
+          ls -la dist/
+          dpkg-deb --info dist/*.deb | grep -E "Version|Architecture|Depends"
+
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install ALSA headers
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+
+      - name: Build and smoke
+        run: |
+          CGO_ENABLED=1 go build -o bc-radio-linux-arm64 ./cmd/bc-radio
+          timeout -s KILL 10 ./bc-radio-linux-arm64 -h > /tmp/help-arm64.txt
+          head -1 /tmp/help-arm64.txt
+
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: latest
+          args: release --snapshot --clean -f .goreleaser.linux-arm64.yaml
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Inspect the artifacts
+        run: |
+          ls -la dist/
+          dpkg-deb --info dist/*.deb | grep -E "Version|Architecture|Depends"

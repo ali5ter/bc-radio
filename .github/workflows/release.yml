@@ -63,3 +63,73 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+
+  # The Linux legs (issue #28): native runners, because oto's Linux
+  # backend is cgo + ALSA and cannot cross-compile from macOS. They run
+  # after the darwin release and append their artifacts to the same
+  # GitHub release (goreleaser keeps the existing notes); chaining them
+  # serializes the appends. Each leg smokes its binary before goreleaser
+  # publishes anything — issue #17's rule: nothing ships unrun. The
+  # .deb's Depends carries the ALSA runtime (libasound2t64 on Trixie,
+  # libasound2 on Bookworm).
+  linux-amd64:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install ALSA headers
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+
+      - name: Smoke the amd64 binary
+        run: |
+          CGO_ENABLED=1 go build -o bc-radio-linux-amd64 ./cmd/bc-radio
+          timeout -s KILL 10 ./bc-radio-linux-amd64 -h > /tmp/help-amd64.txt
+          head -1 /tmp/help-amd64.txt
+
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: latest
+          args: release --clean -f .goreleaser.linux-amd64.yaml
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Inspect the .deb
+        run: dpkg-deb --info dist/*.deb | grep -E "Version|Architecture|Depends"
+
+  linux-arm64:
+    needs: linux-amd64
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install ALSA headers
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+
+      - name: Smoke the arm64 binary
+        run: |
+          CGO_ENABLED=1 go build -o bc-radio-linux-arm64 ./cmd/bc-radio
+          timeout -s KILL 10 ./bc-radio-linux-arm64 -h > /tmp/help-arm64.txt
+          head -1 /tmp/help-arm64.txt
+
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: latest
+          args: release --clean -f .goreleaser.linux-arm64.yaml
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Inspect the .deb
+        run: dpkg-deb --info dist/*.deb | grep -E "Version|Architecture|Depends"

@@ -1,0 +1,60 @@
+version: 2
+
+# The Linux amd64 release leg (issue #28): runs natively on ubuntu-latest
+# and appends its assets to the release the darwin leg already created —
+# when the release exists, goreleaser keeps its notes and uploads the new
+# artifacts (replace_existing_artifacts makes a re-run idempotent). oto's
+# Linux backend is cgo + ALSA (#cgo pkg-config: alsa), so the build needs
+# libasound2-dev and cannot cross-compile from macOS; each architecture
+# gets its own native runner and its own config (goreleaser release has no
+# per-build --id filter, and Split & Merge is Pro-only). The arm64 twin is
+# .goreleaser.linux-arm64.yaml; keep the two in step.
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: bc-radio-linux-amd64
+    main: ./cmd/bc-radio
+    binary: bc-radio
+    env:
+      - CGO_ENABLED=1
+    goos:
+      - linux
+    goarch:
+      - amd64
+    # Same stamping rule as the darwin config: -X matches the main package
+    # by its package name, never by its import path.
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+
+nfpms:
+  - id: bc-radio-deb
+    package_name: bc-radio
+    vendor: Alister Lewis-Bowen
+    homepage: https://github.com/ali5ter/bc-radio
+    maintainer: Alister Lewis-Bowen <alister@lewis-bowen.org>
+    description: A local-first terminal radio for the bands you follow on Bandcamp
+    license: MIT
+    formats:
+      - deb
+    # Debian Trixie renamed the runtime library libasound2t64 (time64);
+    # Bookworm still ships libasound2. The alternative covers both.
+    dependencies:
+      - "libasound2t64 | libasound2"
+
+# Not checksums.txt: that name belongs to the darwin leg's upload, and a
+# second file with the same name would replace it on the release.
+checksum:
+  name_template: "checksums_linux_amd64.txt"
+
+release:
+  github:
+    owner: ali5ter
+    name: bc-radio
+  replace_existing_artifacts: true

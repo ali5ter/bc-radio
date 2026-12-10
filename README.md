@@ -19,6 +19,22 @@ brew install ali5ter/tap/bc-radio
 Pre-built macOS binaries (arm64 and amd64) are attached to
 [the GitHub releases](https://github.com/ali5ter/bc-radio/releases).
 
+### Linux (Debian, Raspberry Pi)
+
+`.deb` packages for linux amd64 and arm64 (64-bit Raspberry Pi OS /
+Debian, including Trixie and Bookworm) are attached to the same
+[releases](https://github.com/ali5ter/bc-radio/releases):
+
+```bash
+sudo apt install ./bc-radio_VERSION_linux_arm64.deb
+```
+
+The package pulls in the ALSA runtime library it needs
+(`libasound2t64` on Trixie, `libasound2` on Bookworm). Plain
+`bc-radio_linux_{amd64,arm64}.tar.gz` archives are published too.
+32-bit (armhf) is not built; on a 32-bit Pi OS, build from source
+below.
+
 ## Build
 
 The build requires:

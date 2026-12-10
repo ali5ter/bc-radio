@@ -4,10 +4,14 @@ before:
   hooks:
     - go mod tidy
 
-# bc-radio needs cgo (oto's PortAudio backend), so every build runs with
-# CGO_ENABLED=1 on a native runner. cgo cannot cross-compile between OSes,
-# but darwin arm64 -> amd64 works natively, so one macOS runner covers both
-# architectures; Linux builds are not published (darwin-only formula).
+# bc-radio needs cgo (oto's audio backends: CoreAudio on darwin via
+# purego, ALSA on Linux), so every build runs with CGO_ENABLED=1 on a
+# native runner. cgo cannot cross-compile between OSes, but darwin
+# arm64 -> amd64 works natively, so one macOS runner covers both darwin
+# architectures. The Linux legs are separate native runners with their
+# own configs (.goreleaser.linux-amd64.yaml / .goreleaser.linux-arm64.yaml)
+# that append to the release this config creates; the brew formula stays
+# darwin-only.
 builds:
   - id: bc-radio
     main: ./cmd/bc-radio
