@@ -33,7 +33,8 @@ type options struct {
 	volume        float64
 	crossfade     time.Duration
 	theme         string
-	themeExplicit bool // -theme was passed, not left at its default
+	themeExplicit bool             // -theme was passed, not left at its default
+	themeColors   *tui.CustomTheme // a user theme file's colours; nil = a builtin kind
 	jsonOut       bool
 	list          bool
 }
@@ -56,15 +57,20 @@ var (
 	// looked up in rootCmd from run) so the command's RunE and run do not
 	// form an initialization cycle.
 	themeFlag *pflag.Flag
+	// flags is rootCmd's flag set, captured in init for the same reason:
+	// resolveConfig (reached from run through RunE) reads its Changed bits
+	// to layer the config file under the flags, and a rootCmd reference
+	// there would close an initialization cycle.
+	flags *pflag.FlagSet
 )
 
 // rootCmd is the bc-radio CLI. A single command, every argument a flag, in
-// the house layout the help prints: one sentence, the usage naming the
-// required username, then the flags (issue #12; the 2026-11-19 round
-// collapses the description to the single sentence and names the username
-// in the usage line, "bc-radio -u username [flags]").
+// the house layout the help prints: one sentence, then the flags (issue
+// #12). The username may come from the config file (issue #23), so the
+// usage line no longer names it as a required argument — the missing-
+// username error says where to set it.
 var rootCmd = &cobra.Command{
-	Use:   "bc-radio -u username",
+	Use:   "bc-radio",
 	Short: "bc-radio plays the bands you follow on Bandcamp as random radio in your terminal.",
 	Args:  cobra.NoArgs,
 	RunE:  run,
@@ -76,7 +82,7 @@ var rootCmd = &cobra.Command{
 func init() {
 	rootCmd.Version = version
 	f := rootCmd.Flags()
-	f.StringVarP(&flagUsername, "username", "u", "", "the Bandcamp account whose followed bands to play (required)")
+	f.StringVarP(&flagUsername, "username", "u", "", "the Bandcamp account whose followed bands to play (required, here or as username in the config file)")
 	f.StringVar(&flagSession, "session", "", "the Bandcamp session cookie (optional; playback works without it)")
 	f.StringVar(&flagIdentity, "identity", "", "the Bandcamp identity cookie (optional; playback works without it)")
 	f.StringVarP(&flagCacheDir, "cache-dir", "c", "", "the page cache directory (defaults to $XDG_CACHE_HOME/bc-radio)")
@@ -86,17 +92,18 @@ func init() {
 	f.BoolVarP(&flagReload, "reload", "r", false, "re-fetch every page and force a fresh build of the track index, refreshing the cache and the stream URLs")
 	f.Float64Var(&flagVolume, "volume", 1, "the starting volume, from 0 (silent) to 1 (full)")
 	f.DurationVar(&flagCrossfade, "crossfade", 0, "how long tracks crossfade into each other on an equal-power curve (0 = a clean gapless switch, the default)")
-	f.StringVarP(&flagTheme, "theme", "t", "auto", "the interface theme: auto (follows the terminal), dark, light or mono; an explicit choice is remembered for the next launch")
+	f.StringVarP(&flagTheme, "theme", "t", "auto", "the interface theme: auto (follows the terminal), dark, light, mono, or the name of a theme file under ~/.config/bc-radio/themes; an explicit choice is remembered for the next launch")
 	themeFlag = f.Lookup("theme")
 	f.BoolVarP(&flagJSON, "json", "j", false, "build the track index, print it as JSON, and exit (no interface, works off a terminal)")
 	f.BoolVarP(&flagList, "list", "l", false, "build the track index, print it as a plain-text list, and exit (no interface, works off a terminal)")
-	_ = rootCmd.MarkFlagRequired("username")
+	flags = f
 }
 
 // validate enforces the constraints the Bandcamp client and the engine rely
 // on: the session cookies in pairs, and a volume in range. The username is
-// required by cobra itself (MarkFlagRequired), and the theme needs no check
-// here: resolveTheme already settled it on a validated value.
+// checked in run (it may come from the config file, issue #23), and the
+// theme needs no check here: resolveTheme already settled it on a validated
+// value.
 func (o options) validate() error {
 	if (o.session == "") != (o.identity == "") {
 		return fmt.Errorf("the --session and --identity flags must be given together (Bandcamp ignores a request with only one)")
@@ -126,14 +133,23 @@ func (o options) newClient() (*bandcamp.Client, error) {
 	})
 }
 
-// run is the root command's body: settle the theme, validate, then take
-// the mode the flags select. The export path runs off a terminal and
-// exits; the interface needs one (a clear error, rather than letting the
-// terminal driver fail obscurely).
+// run is the root command's body: layer the config file under the flags,
+// settle the theme, validate, then take the mode the flags select. The
+// export path runs off a terminal and exits; the interface needs one
+// (a clear error, rather than letting the terminal driver fail obscurely).
 func run(_ *cobra.Command, _ []string) error {
 	// Whether the user passed -theme explicitly (not left at its default)
 	// decides whether the choice is remembered for the next launch.
 	themeExplicit := themeFlag != nil && themeFlag.Changed
+
+	// The config file layers under the flags: every key the user did not
+	// pass becomes the flag's value before the options are built (issue
+	// #23). A config that exists but does not parse fails the launch with
+	// the line number.
+	cfg, err := resolveConfig()
+	if err != nil {
+		return err
+	}
 
 	o := options{
 		username:  flagUsername,
@@ -148,8 +164,11 @@ func run(_ *cobra.Command, _ []string) error {
 		jsonOut:   flagJSON,
 		list:      flagList,
 	}
-	if err := o.resolveTheme(themeExplicit); err != nil {
+	if err := o.resolveTheme(themeExplicit, cfg.Theme); err != nil {
 		return err
+	}
+	if o.username == "" {
+		return fmt.Errorf("the Bandcamp username is required: pass -username, or set username = <account> in %s", describeConfigPath())
 	}
 	if err := o.validate(); err != nil {
 		return err
@@ -192,7 +211,7 @@ func run(_ *cobra.Command, _ []string) error {
 		return fmt.Errorf("audio: %w", err)
 	}
 
-	app := tui.New(bc, engine, o.theme)
+	app := tui.New(bc, engine, o.theme, o.themeColors)
 	if err := app.Run(); err == nil {
 		// Clean exit, alternate screen restored: the banner is the last
 		// thing the terminal shows. A failed launch goes to its error

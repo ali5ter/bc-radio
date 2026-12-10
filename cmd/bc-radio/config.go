@@ -3,36 +3,69 @@ package main
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
+	"github.com/ali5ter/bc-radio/internal/config"
 	"github.com/ali5ter/bc-radio/internal/tui"
 )
 
-// themeFileName is the preference file inside bc-radio's config directory:
-// one line holding the last explicit -theme choice.
-const themeFileName = "theme"
-
-// themeConfigPath returns the theme preference's path: $XDG_CONFIG_HOME
-// (or $HOME/.config when it is unset), under bc-radio.
-func themeConfigPath() (string, error) {
-	dir := os.Getenv("XDG_CONFIG_HOME")
-	if dir == "" {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return "", fmt.Errorf("resolve the config directory: %w (set $XDG_CONFIG_HOME or $HOME)", err)
-		}
-		dir = filepath.Join(home, ".config")
+// describeConfigPath names the config file in error messages, falling
+// back to the conventional spelling when even the directory cannot be
+// resolved.
+func describeConfigPath() string {
+	if p, err := config.Path(); err == nil {
+		return p
 	}
-	return filepath.Join(dir, "bc-radio", themeFileName), nil
+	return "~/.config/bc-radio/config"
 }
 
-// readThemePref reads the remembered theme. The zero value — "", meaning
-// "no preference, run with auto" — covers every way the file can be absent
-// or untrusted: a missing or unreadable file, and one holding a name the
+// resolveConfig loads the config file and layers it under the flags:
+// every flag the user did not pass takes the file's value when it has
+// one. Precedence: flag > config > default (issue #23). A missing file
+// is the normal state; a file that exists but does not parse fails the
+// launch with the line number — a silently half-ignored config is a
+// config that lies. A config directory that cannot even be resolved is
+// not fatal: the flags still rule (rememberTheme reports it if it ever
+// needs the path).
+func resolveConfig() (config.File, error) {
+	path, err := config.Path()
+	if err != nil {
+		return config.File{}, nil
+	}
+	cfg, err := config.Load(path)
+	if err != nil {
+		return config.File{}, err
+	}
+	f := flags
+	if cfg.Username != nil && !f.Changed("username") {
+		flagUsername = *cfg.Username
+	}
+	if cfg.Theme != nil && !f.Changed("theme") {
+		flagTheme = *cfg.Theme
+	}
+	if cfg.Volume != nil && !f.Changed("volume") {
+		flagVolume = *cfg.Volume
+	}
+	if cfg.Crossfade != nil && !f.Changed("crossfade") {
+		flagCrossfade = *cfg.Crossfade
+	}
+	if cfg.PageTTL != nil && !f.Changed("page-ttl") {
+		flagPageTTL = *cfg.PageTTL
+	}
+	if cfg.CacheDir != nil && !f.Changed("cache-dir") {
+		flagCacheDir = *cfg.CacheDir
+	}
+	return cfg, nil
+}
+
+// readLegacyThemePref reads the pre-config-file theme preference (issue
+// #7): the one-line file bc-radio no longer writes but still reads, so
+// an upgrade keeps the theme it remembered. The zero value — "", meaning
+// "no preference" — covers every way the file can be absent or
+// untrusted: a missing or unreadable file, and one holding a name the
 // -theme flag would not accept. The preference is a convenience, not a
 // contract: a broken file falls back rather than failing the launch.
-func readThemePref(path string) string {
+func readLegacyThemePref(path string) string {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return ""
@@ -44,68 +77,93 @@ func readThemePref(path string) string {
 	return theme
 }
 
-// writeThemePref persists theme as the preference for future launches,
-// creating the config directory when needed.
-func writeThemePref(path, theme string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return fmt.Errorf("create the config directory: %w", err)
+// pickTheme applies the theme-name precedence: an explicit -theme beats
+// the config file's theme, which beats the legacy preference, which
+// beats the auto default. Validation is resolveTheme's job — a name is
+// either a builtin kind or a theme file.
+func pickTheme(explicit bool, flagValue string, cfgTheme *string, legacy string) string {
+	switch {
+	case explicit:
+		return flagValue
+	case cfgTheme != nil:
+		return *cfgTheme
+	case legacy != "":
+		return legacy
+	default:
+		return "auto"
 	}
-	if err := os.WriteFile(path, []byte(theme+"\n"), 0o644); err != nil {
-		return fmt.Errorf("write the theme file: %w", err)
-	}
-	return nil
 }
 
-// pickTheme applies the precedence the persistence obeys: an explicit
-// -theme beats the remembered value, which beats the auto default. An
-// explicit value is validated here; the remembered one was validated when
-// read, and the default is a constant.
-func pickTheme(explicit bool, flagValue, remembered string) (string, error) {
-	if explicit {
-		if err := tui.ValidateTheme(flagValue); err != nil {
-			return "", err
-		}
-		return flagValue, nil
-	}
-	if remembered != "" {
-		return remembered, nil
-	}
-	return "auto", nil
-}
-
-// resolveTheme works out the theme this launch runs with: the explicit
-// -theme flag, else the remembered preference, else auto. explicit reports
-// whether the caller passed -theme, which decides whether the choice is
-// remembered for the next launch.
-func (o *options) resolveTheme(explicit bool) error {
+// resolveTheme works out the theme this launch runs with and loads its
+// colours when it is a user theme file: an explicit -theme, else the
+// config file's theme, else the legacy preference, else auto (issues
+// #7/#22/#23). A builtin kind needs no colours. A custom name is loaded
+// strictly: an explicit name that fails fails the launch (you asked for
+// it, and a silently substituted palette is a lie), while a remembered
+// one falls back to auto with a one-line stderr notice — a preference
+// is a convenience, not a contract.
+func (o *options) resolveTheme(explicit bool, cfgTheme *string) error {
 	o.themeExplicit = explicit
 
-	remembered := ""
-	if path, err := themeConfigPath(); err == nil {
-		remembered = readThemePref(path)
+	legacy := ""
+	if path, err := config.LegacyThemePath(); err == nil {
+		legacy = readLegacyThemePref(path)
 	}
-	theme, err := pickTheme(explicit, o.theme, remembered)
+	name := pickTheme(explicit, o.theme, cfgTheme, legacy)
+
+	if tui.ValidateTheme(name) == nil {
+		o.theme = name
+		o.themeColors = nil
+		return nil
+	}
+	colors, err := loadCustomTheme(name)
 	if err != nil {
-		return err
+		if explicit {
+			return err
+		}
+		fmt.Fprintf(os.Stderr, "bc-radio: theme %q is not usable (%v); running with auto\n", name, err)
+		o.theme = "auto"
+		o.themeColors = nil
+		return nil
 	}
-	o.theme = theme
+	o.theme = name
+	o.themeColors = colors
 	return nil
 }
 
-// rememberTheme writes the preference file after an explicit -theme choice,
-// so the next unflagged launch keeps it. A failure is a one-line notice on
-// stderr — the choice still applies to this run; persistence never fails a
-// launch.
+// loadCustomTheme reads the user theme definition <name> from the
+// themes directory and converts it to the tui's palette carrier.
+func loadCustomTheme(name string) (*tui.CustomTheme, error) {
+	dir, err := config.ThemesPath()
+	if err != nil {
+		return nil, err
+	}
+	c, err := config.LoadTheme(dir, name)
+	if err != nil {
+		return nil, err
+	}
+	return &tui.CustomTheme{
+		Accent: c.Accent, Visual: c.Visual, Dim: c.Dim, Warn: c.Warn, Bad: c.Bad,
+		TransientBg: c.TransientBg, Highlight: c.Highlight,
+		SpectrumLow: c.SpectrumLow, SpectrumHigh: c.SpectrumHigh,
+	}, nil
+}
+
+// rememberTheme rewrites the config file's theme line after an explicit
+// -theme choice — keeping every other line, comments included — so the
+// next unflagged launch keeps it (issue #7, moved into the config file
+// by #23; the legacy one-line file is read but never written). A
+// failure is a one-line notice on stderr — the choice still applies to
+// this run; persistence never fails a launch.
 func (o options) rememberTheme() {
 	if !o.themeExplicit {
 		return
 	}
-	path, err := themeConfigPath()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "bc-radio: could not remember the theme: %v (pass -theme on each launch)\n", err)
-		return
+	path, err := config.Path()
+	if err == nil {
+		err = config.SetThemeLine(path, o.theme)
 	}
-	if err := writeThemePref(path, o.theme); err != nil {
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "bc-radio: could not remember the theme: %v (pass -theme on each launch)\n", err)
 	}
 }

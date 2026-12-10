@@ -121,6 +121,41 @@ func resolveScheme(kind themeKind, profile colorprofile.Profile, bgDark bool) sc
 	}
 }
 
+// CustomTheme is a user theme definition (issue #22): the scheme's nine
+// semantic colours as "#rrggbb" hex, loaded and validated by the CLI from
+// a file under ~/.config/bc-radio/themes. A nil CustomTheme means the
+// theme name is one of the builtin kinds. Like an explicit builtin, a
+// custom theme is an explicit choice: it renders as itself whatever the
+// terminal's background or colour profile says.
+type CustomTheme struct {
+	Accent       string
+	Visual       string
+	Dim          string
+	Warn         string
+	Bad          string
+	TransientBg  string
+	Highlight    string
+	SpectrumLow  string
+	SpectrumHigh string
+}
+
+// customScheme turns a user theme definition into a palette. The colours
+// were validated at load, so this cannot fail; the mono flag stays off —
+// a colour theme file asked for colours.
+func customScheme(c CustomTheme) scheme {
+	return scheme{
+		accent:       lipgloss.Color(c.Accent),
+		visual:       lipgloss.Color(c.Visual),
+		dim:          lipgloss.Color(c.Dim),
+		warn:         lipgloss.Color(c.Warn),
+		bad:          lipgloss.Color(c.Bad),
+		transientBg:  lipgloss.Color(c.TransientBg),
+		highlight:    lipgloss.Color(c.Highlight),
+		spectrumLow:  lipgloss.Color(c.SpectrumLow),
+		spectrumHigh: lipgloss.Color(c.SpectrumHigh),
+	}
+}
+
 // The cassette splash's palette (issue #24): the upstream piece's own
 // 31 colours in the piece's own order — the deck, the shell, the label, the
 // tape, the window, the hubs, the deck's UI. The colour themes keep them

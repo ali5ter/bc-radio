@@ -1,0 +1,17 @@
+# catppuccin-mocha — a bc-radio theme after the Catppuccin Mocha
+# palette (MIT, Catppuccin — catppuccin.com): the warm peach of the
+# house accent on the mocha base, teal for the visualizer.
+#
+# Copy to ~/.config/bc-radio/themes/catppuccin-mocha and select with
+# `theme = catppuccin-mocha` or -theme catppuccin-mocha. All nine keys
+# are required; colours are #rrggbb hex.
+
+accent = #fab387
+visual = #94e2d5
+dim = #6c7086
+warn = #f9e2af
+bad = #f38ba8
+transient_bg = #181825
+highlight = #313244
+spectrum_low = #89b4fa
+spectrum_high = #eba0ac

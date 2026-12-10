@@ -8,10 +8,13 @@
 // soon as the track index builds, space pauses, and l queues specific tracks
 // or albums. The -json and -list flags export the built track index without
 // the interface — for scripts, and as a linear plain-text path for the 60 fps
-// redraw. Configuration is flag-only, with one remembered convenience: an
-// explicit -theme is written to a small file under $XDG_CONFIG_HOME/bc-radio
-// so the next unflagged launch keeps it (the flag still wins). See the README
-// for setup, keybindings and the rest.
+// redraw. Configuration is flag-first with a file underneath:
+// $XDG_CONFIG_HOME/bc-radio/config (btop-flavoured key = value lines) holds
+// defaults for the username, theme, volume, crossfade, page TTL and cache
+// directory — a flag always wins — and themes/<name> files under the same
+// directory define custom palettes. An explicit -theme is remembered in the
+// config file, comments intact, so the next unflagged launch keeps it. See
+// the README for setup, keybindings and the rest.
 package main
 
 import (

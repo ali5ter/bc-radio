@@ -1,0 +1,15 @@
+# light — the builtin light palette, as a theme file (issue #22): the
+# dark palette's hues at values that hold their contrast on white.
+#
+# Copy to ~/.config/bc-radio/themes/light to override the builtin. All
+# nine keys are required; colours are #rrggbb hex.
+
+accent = #9a531a
+visual = #0e6e5c
+dim = #5d5950
+warn = #8a6d1c
+bad = #b23a28
+transient_bg = #e9e4db
+highlight = #d9d1c2
+spectrum_low = #2e589c
+spectrum_high = #8f4718

@@ -106,6 +106,7 @@ type App struct {
 	visIdx      int
 
 	theme   themeKind            // the user's -theme choice
+	custom  *CustomTheme         // a user theme definition (issue #22); nil = a builtin kind
 	profile colorprofile.Profile // the terminal's colour profile (the program reports it)
 	bgDark  bool                 // the terminal's background, from the colour query
 
@@ -134,12 +135,15 @@ type App struct {
 }
 
 // New builds an App over a library and a player. themeName is the -theme
-// choice (auto, dark, light or mono); main validates it, and a kind New does
-// not recognise falls back to auto rather than an empty palette. The player
-// is not started here; Run drives the program and stops the player on exit.
-func New(library contract.Library, player contract.Player, themeName string) *App {
+// choice (auto, dark, light or mono) or, when custom is non-nil, the name
+// of a user theme definition the CLI already loaded and validated
+// (issue #22); main validates it, and a builtin-kind name New does not
+// recognise falls back to auto rather than an empty palette. The player
+// is not started here; Run drives the program and stops the player on
+// exit.
+func New(library contract.Library, player contract.Player, themeName string, custom *CustomTheme) *App {
 	kind := themeKind(themeName)
-	if kind != themeAuto && kind != themeDark && kind != themeLight && kind != themeMono {
+	if custom == nil && kind != themeAuto && kind != themeDark && kind != themeLight && kind != themeMono {
 		kind = themeAuto
 	}
 	a := &App{
@@ -153,6 +157,7 @@ func New(library contract.Library, player contract.Player, themeName string) *Ap
 		state:       player.State(),
 		visualizers: makeVisualizers(),
 		theme:       kind,
+		custom:      custom,
 		// The program reports the real profile and background colour as
 		// soon as it starts; these are the guesses the first frame uses.
 		// TrueColor is the conservative colour bet (the renderer re-encodes
@@ -165,9 +170,21 @@ func New(library contract.Library, player contract.Player, themeName string) *Ap
 	return a
 }
 
+// isAuto reports whether the palette can still move with the terminal's
+// answers: only the builtin auto kind does — an explicit builtin and a
+// user theme definition are choices, and NO_COLOR or a light background
+// never overrides them.
+func (a *App) isAuto() bool {
+	return a.custom == nil && a.theme == themeAuto
+}
+
 // applyThemeNow resolves the theme from the current profile and background
 // observations and installs the palette.
 func (a *App) applyThemeNow() {
+	if a.custom != nil {
+		applyTheme(customScheme(*a.custom))
+		return
+	}
 	applyTheme(resolveScheme(a.theme, a.profile, a.bgDark))
 }
 
@@ -178,7 +195,7 @@ func (a *App) applyThemeNow() {
 // answers the auto theme: the reply is a terminal event, not a key, so it
 // only matters when the theme can still move.
 func (a *App) Init() tea.Cmd {
-	if a.theme != themeAuto {
+	if !a.isAuto() {
 		return tea.Batch(a.tick(), a.watch(), fetchArtists(a.library))
 	}
 	requestBg := func() tea.Msg { return tea.RequestBackgroundColor() }
@@ -200,7 +217,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.BackgroundColorMsg:
 		// The terminal answered Init's query; only the auto theme moves.
 		a.bgDark = m.IsDark()
-		if a.theme == themeAuto {
+		if a.isAuto() {
 			a.applyThemeNow()
 		}
 		return a, nil
@@ -210,7 +227,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// again when it is upgraded. Only the auto theme moves: NO_COLOR
 		// collapses the profile to ASCII, which resolves to mono.
 		a.profile = m.Profile
-		if a.theme == themeAuto {
+		if a.isAuto() {
 			a.applyThemeNow()
 		}
 		return a, nil

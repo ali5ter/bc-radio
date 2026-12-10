@@ -77,7 +77,7 @@ Stopping the radio (toggle with `d`) simply means only play tracks you've queued
 
 | Flag | Meaning |
 | --- | --- |
-| `-username` | The Bandcamp account whose followed bands to play (required) |
+| `-username` | The Bandcamp account whose followed bands to play (required — here or in the config file) |
 | `-session` | Bandcamp session cookie (optional; playback works without it) |
 | `-identity` | Bandcamp identity cookie (optional; must be given with `-session`) |
 | `-cache-dir` | Page cache directory (default `$XDG_CACHE_HOME/bc-radio`) |
@@ -85,9 +85,28 @@ Stopping the radio (toggle with `d`) simply means only play tracks you've queued
 | `-reload` | Re-fetch every page and force a fresh build of the track index, refreshing the cache and the stream URLs |
 | `-volume` | Starting volume, 0 to 1 (default `1`) |
 | `-crossfade` | How long tracks blend into each other on an equal-power curve (default `0`) |
-| `-theme` | Interface theme: `auto` (follows the terminal), `dark`, `light` or `mono` — see Themes |
+| `-theme` | Interface theme: `auto` (follows the terminal), `dark`, `light`, `mono`, or a theme file name |
 | `-json` | Build the track index, print it as JSON, and exit (no interface) |
 | `-list` | Build the track index, print it as a plain-text list, and exit (no interface) |
+
+## Configuration
+
+Instead of passing the same flags every launch, put your defaults in a config file:
+
+```bash
+mkdir -p ~/.config/bc-radio
+cp examples/config ~/.config/bc-radio/config
+```
+
+The file lives at `$XDG_CONFIG_HOME/bc-radio/config` (`~/.config/bc-radio/config` when that
+is unset) and holds defaults for `username`, `theme`, `volume`, `crossfade`, `page_ttl` and
+`cache_dir` — the format is btop-flavoured: one `key = value` per line, whole-line `#`
+comments. Every key is optional, a command-line flag always wins, and a line that does not
+parse fails the launch with its line number — nothing is silently ignored. The shipped
+template comments every key. The Bandcamp cookies stay flag-only on purpose: a config file
+gets backed up and shared, a session cookie should not.
+
+With `username` set there, a bare `bc-radio` launches.
 
 ## Index export
 
@@ -136,5 +155,28 @@ re-fetched, and the cache and the stream URLs refresh with it.
 `-theme` chooses the palette: `dark` for dark terminals, `light` for light ones, and
 `mono` renders everything in the terminal's default colour. The default, `auto`, follows
 the terminal: `NO_COLOR` resolves to mono, and otherwise the palette matches the
-terminal's background colour. The theme is saved to a file (`$XDG_CONFIG_HOME/bc-radio/theme`, or
-`~/.config/bc-radio/theme` when that is unset), so a later unflagged launch keeps it.
+terminal's background colour. An explicit `-theme` is remembered in the config file
+(`theme = <name>` in `$XDG_CONFIG_HOME/bc-radio/config`), so a later unflagged launch
+keeps it — the rewrite touches only that line, your comments survive.
+
+### Custom themes
+
+A theme is nine semantic colours — what the player accents, what the visualizer paints
+with, what dims into the background, and so on. Define your own in a file under
+`~/.config/bc-radio/themes/` and select it by file name:
+
+```bash
+mkdir -p ~/.config/bc-radio/themes
+cp examples/themes/nord.theme ~/.config/bc-radio/themes/nord
+bc-radio -theme nord        # remembered for the next launch
+```
+
+The repository ships ready-made definitions in `examples/themes/` — the two builtin
+palettes (`dark`, `light`, which double as override templates), plus `nord`,
+`catppuccin-mocha` and `gruvbox-dark` after those MIT-licensed palettes. A theme file is
+`key = value` lines with `#` comments, and it must define all nine keys
+(`accent`, `visual`, `dim`, `warn`, `bad`, `transient_bg`, `highlight`, `spectrum_low`,
+`spectrum_high`) as `#rrggbb` hex — a partial file is rejected rather than quietly mixed
+with builtin defaults. A broken *remembered* theme falls back to `auto` with a one-line
+notice; a broken explicitly requested one fails the launch. `auto` and `mono` are builtin
+behaviours, not colour sets, so they cannot be redefined.

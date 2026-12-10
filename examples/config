@@ -1,0 +1,38 @@
+# bc-radio configuration
+#
+# Copy this file to ~/.config/bc-radio/config (or
+# $XDG_CONFIG_HOME/bc-radio/config) and uncomment the keys you want.
+# Every key is optional; a command-line flag always beats a value set
+# here. The format is btop-flavoured: one `key = value` per line,
+# whole-line # comments, blank lines ignored. A line that does not parse
+# fails the launch with its line number — nothing is silently ignored.
+
+# The Bandcamp account whose followed bands to play (same as -username).
+# With this set, a bare `bc-radio` launches.
+# username = your-bandcamp-username
+
+# The interface theme (same as -theme): auto, dark, light, mono, or the
+# name of a theme file under ~/.config/bc-radio/themes/ — see
+# examples/themes/ in the repository for definitions to copy. An
+# explicit -theme on the command line is remembered here, so the next
+# unflagged launch keeps it.
+# theme = auto
+
+# The starting volume, from 0 (silent) to 1 (full) — same as -volume.
+# volume = 1
+
+# How long tracks crossfade into each other on an equal-power curve
+# (same as -crossfade): a Go duration such as 3s or 500ms. The default,
+# 0, is a clean gapless switch.
+# crossfade = 0
+
+# How long parsed Bandcamp pages stay in the local cache (same as
+# -page-ttl): a Go duration such as 24h or 30m. Signed stream URLs
+# expire after roughly a day, so long values mainly cost a slower
+# self-heal, not broken playback.
+# page_ttl = 24h
+
+# The page-cache directory (same as -cache-dir). The default is
+# $XDG_CACHE_HOME/bc-radio, or the platform cache directory when that
+# is unset.
+# cache_dir = /path/to/cache

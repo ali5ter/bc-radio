@@ -223,7 +223,7 @@ func newTestApp() (*App, *fakePlayer, *fakeLib) {
 		albums: map[int64][]contract.Album{},
 		full:   map[string]contract.Album{},
 	}
-	app := New(fl, lp, "dark")
+	app := New(fl, lp, "dark", nil)
 	_, _ = app.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	return app, lp, fl
 }
@@ -236,7 +236,7 @@ func press(t *testing.T, a *App, msg tea.KeyPressMsg) tea.Cmd {
 }
 
 func TestNew(t *testing.T) {
-	app := New(&fakeLib{}, newFakePlayer(), "dark")
+	app := New(&fakeLib{}, newFakePlayer(), "dark", nil)
 	if got := len(app.bands); got != contract.BandCount {
 		t.Fatalf("bands = %d; want %d", got, contract.BandCount)
 	}
@@ -251,9 +251,36 @@ func TestNew(t *testing.T) {
 func TestNewThemeFallback(t *testing.T) {
 	// An unvalidated name must land on the conservative theme, never an
 	// empty palette: main is the gate, but New must not be able to break.
-	app := New(&fakeLib{}, newFakePlayer(), "nope")
+	app := New(&fakeLib{}, newFakePlayer(), "nope", nil)
 	if app.theme != themeAuto {
 		t.Fatalf("theme = %q; want auto for an unknown name", app.theme)
+	}
+}
+
+// A user theme definition (issue #22) is an explicit choice like a
+// builtin kind: its colours install as themselves, and neither the
+// ASCII profile nor the background query moves them.
+func TestNewCustomTheme(t *testing.T) {
+	c := &CustomTheme{
+		Accent: "#ff0000", Visual: "#00ff00", Dim: "#888888", Warn: "#ffff00",
+		Bad: "#ff00ff", TransientBg: "#101010", Highlight: "#202020",
+		SpectrumLow: "#0000ff", SpectrumHigh: "#00ffff",
+	}
+	app := New(&fakeLib{}, newFakePlayer(), "nord", c)
+	if app.theme != themeKind("nord") {
+		t.Fatalf("theme = %q; want the custom name kept", app.theme)
+	}
+	if app.isAuto() {
+		t.Fatal("a custom theme must not behave as auto")
+	}
+	app.profile = colorprofile.ASCII
+	app.bgDark = false
+	app.applyThemeNow()
+	if current.mono {
+		t.Fatal("a custom theme must ignore the ASCII profile — an explicit choice is a choice")
+	}
+	if current.accent != lipgloss.Color("#ff0000") || current.spectrumHigh != lipgloss.Color("#00ffff") {
+		t.Fatalf("custom scheme = accent %v, spectrumHigh %v; want the file's colours", current.accent, current.spectrumHigh)
 	}
 }
 
@@ -261,7 +288,7 @@ func TestThemeResolution(t *testing.T) {
 	dark := colorprofile.TrueColor
 	ascii := colorprofile.ASCII
 	// auto follows the profile: NO_COLOR (ASCII) is mono.
-	auto := New(&fakeLib{}, newFakePlayer(), "auto")
+	auto := New(&fakeLib{}, newFakePlayer(), "auto", nil)
 	auto.profile = ascii
 	auto.applyThemeNow()
 	if !current.mono {
@@ -1526,7 +1553,7 @@ func TestIndexAutoplayGuardrails(t *testing.T) {
 // test reuses one engine across several apps).
 func newTestAppFromFake(lp *fakePlayer) *App {
 	fl := &fakeLib{albums: map[int64][]contract.Album{}, full: map[string]contract.Album{}}
-	app := New(fl, lp, "dark")
+	app := New(fl, lp, "dark", nil)
 	_, _ = app.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	return app
 }

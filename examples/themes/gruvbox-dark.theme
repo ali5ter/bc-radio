@@ -1,0 +1,17 @@
+# gruvbox-dark — a bc-radio theme after the Gruvbox dark palette (MIT,
+# morhetz — github.com/morhetz/gruvbox): retro-groove warmths, the
+# yellow accent on the grey-brown base, green for the visualizer.
+#
+# Copy to ~/.config/bc-radio/themes/gruvbox-dark and select with
+# `theme = gruvbox-dark` or -theme gruvbox-dark. All nine keys are
+# required; colours are #rrggbb hex.
+
+accent = #fabd2f
+visual = #b8bb26
+dim = #928374
+warn = #d79921
+bad = #fb4934
+transient_bg = #3c3836
+highlight = #504945
+spectrum_low = #83a598
+spectrum_high = #fe8019

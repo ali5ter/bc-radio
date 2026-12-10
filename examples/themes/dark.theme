@@ -1,0 +1,23 @@
+# dark — the builtin dark palette, as a theme file (issue #22).
+#
+# Copy to ~/.config/bc-radio/themes/dark to override the builtin, or use
+# as the starting point for a palette of your own. All nine keys are
+# required; colours are #rrggbb hex. Select with `theme = dark` in the
+# config file or -theme dark on the command line.
+#
+# The roles: accent is what the user is acting on (current track,
+# selection); visual is the visualizer's cool counterweight; dim is
+# hints and quiet structure; warn is a near-success (a gap to glance
+# at); bad is a hard failure; transient_bg is the brief status hint's
+# background; highlight is the library's selected-row bar; spectrum_low
+# and spectrum_high are the two ends of the band gradient.
+
+accent = #e8a15c
+visual = #58b3a2
+dim = #6e6a61
+warn = #c29336
+bad = #d9705f
+transient_bg = #2b2620
+highlight = #3a332a
+spectrum_low = #3d6fb4
+spectrum_high = #c96f3d

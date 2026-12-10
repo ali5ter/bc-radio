@@ -1,0 +1,16 @@
+# nord — a bc-radio theme after the Nord palette (MIT, Arctic Ice
+# Studio / Sven Greb — nordtheme.com): polar-night backgrounds, frost
+# accents, an aurora for the severities.
+#
+# Copy to ~/.config/bc-radio/themes/nord and select with `theme = nord`
+# or -theme nord. All nine keys are required; colours are #rrggbb hex.
+
+accent = #88c0d0
+visual = #81a1c1
+dim = #4c566a
+warn = #ebcb8b
+bad = #bf616a
+transient_bg = #3b4252
+highlight = #434c5e
+spectrum_low = #5e81ac
+spectrum_high = #d08770
