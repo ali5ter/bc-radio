@@ -25,8 +25,8 @@ jobs:
 
       - name: Build and smoke
         run: |
-          CGO_ENABLED=1 go build -o bc-radio-linux-amd64 ./cmd/bc-radio
-          timeout -s KILL 10 ./bc-radio-linux-amd64 -h > /tmp/help-amd64.txt
+          CGO_ENABLED=1 go build -o /tmp/bc-radio-linux-amd64 ./cmd/bc-radio
+          timeout -s KILL 10 /tmp/bc-radio-linux-amd64 -h > /tmp/help-amd64.txt
           head -1 /tmp/help-amd64.txt
 
       - uses: goreleaser/goreleaser-action@v6
@@ -55,8 +55,8 @@ jobs:
 
       - name: Build and smoke
         run: |
-          CGO_ENABLED=1 go build -o bc-radio-linux-arm64 ./cmd/bc-radio
-          timeout -s KILL 10 ./bc-radio-linux-arm64 -h > /tmp/help-arm64.txt
+          CGO_ENABLED=1 go build -o /tmp/bc-radio-linux-arm64 ./cmd/bc-radio
+          timeout -s KILL 10 /tmp/bc-radio-linux-arm64 -h > /tmp/help-arm64.txt
           head -1 /tmp/help-arm64.txt
 
       - uses: goreleaser/goreleaser-action@v6

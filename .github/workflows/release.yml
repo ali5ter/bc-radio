@@ -69,9 +69,12 @@ jobs:
   # after the darwin release and append their artifacts to the same
   # GitHub release (goreleaser keeps the existing notes); chaining them
   # serializes the appends. Each leg smokes its binary before goreleaser
-  # publishes anything — issue #17's rule: nothing ships unrun. The
-  # .deb's Depends carries the ALSA runtime (libasound2t64 on Trixie,
-  # libasound2 on Bookworm).
+  # publishes anything — issue #17's rule: nothing ships unrun. The smoke
+  # binary builds to /tmp, never into the repo: an untracked file makes
+  # the tree dirty and goreleaser release refuses a dirty tree (the
+  # v1.9.0 first attempt; snapshot mode skips that check, so the
+  # dry-run did not catch it). The .deb's Depends carries the ALSA
+  # runtime (libasound2t64 on Trixie, libasound2 on Bookworm).
   linux-amd64:
     needs: release
     runs-on: ubuntu-latest
@@ -89,8 +92,8 @@ jobs:
 
       - name: Smoke the amd64 binary
         run: |
-          CGO_ENABLED=1 go build -o bc-radio-linux-amd64 ./cmd/bc-radio
-          timeout -s KILL 10 ./bc-radio-linux-amd64 -h > /tmp/help-amd64.txt
+          CGO_ENABLED=1 go build -o /tmp/bc-radio-linux-amd64 ./cmd/bc-radio
+          timeout -s KILL 10 /tmp/bc-radio-linux-amd64 -h > /tmp/help-amd64.txt
           head -1 /tmp/help-amd64.txt
 
       - uses: goreleaser/goreleaser-action@v6
@@ -120,8 +123,8 @@ jobs:
 
       - name: Smoke the arm64 binary
         run: |
-          CGO_ENABLED=1 go build -o bc-radio-linux-arm64 ./cmd/bc-radio
-          timeout -s KILL 10 ./bc-radio-linux-arm64 -h > /tmp/help-arm64.txt
+          CGO_ENABLED=1 go build -o /tmp/bc-radio-linux-arm64 ./cmd/bc-radio
+          timeout -s KILL 10 /tmp/bc-radio-linux-arm64 -h > /tmp/help-arm64.txt
           head -1 /tmp/help-arm64.txt
 
       - uses: goreleaser/goreleaser-action@v6

@@ -57,3 +57,6 @@ release:
   github:
     owner: ali5ter
     name: bc-radio
+  # Re-runs of a tag are idempotent: an asset that already exists is
+  # replaced once its upload 422s, instead of failing the run.
+  replace_existing_artifacts: true
