@@ -3,6 +3,33 @@
 All notable changes to bc-radio are recorded here. Each release follows
 [Semantic Versioning](https://semver.org/).
 
+## [v1.11.0] - 2026-12-10
+
+### Added
+
+- **Library search** (issue #25): `/` on the library screen opens a
+  prompt and one query matches across artists, albums and tracks of
+  the whole built index — case-insensitively, ranked in that order
+  (the band before its releases, the release before its tracks) and
+  deduplicated. The list narrows as you type, and the prompt owns the
+  keyboard while it is open — space types, it is not play/pause.
+  `enter` acts on the row's level: an artist navigates the browser to
+  them, an album queues all of its tracks, a track queues and leaves
+  the prompt open so several queue in a row; `esc` closes. The search
+  runs over the radio's index, so it opens once the index has built.
+
+### Changed
+
+- The library screen reads in the order your eyes expect (issue #25):
+  artists alphabetically, each artist's releases newest first, and
+  each release's tracks in their album order. The release dates come
+  from the album pages the index walk already caches — never an extra
+  fetch — so an artist shows Bandcamp's own page order until the walk
+  has reached their discography; the `singles` grouping stays last.
+- The demo reel is re-rendered against the new library: the segment
+  now closes with a search whose artist jump shows a discography in
+  newest-first order.
+
 ## [v1.10.0] - 2026-12-10
 
 ### Added

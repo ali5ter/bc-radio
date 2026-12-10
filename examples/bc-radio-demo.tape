@@ -64,8 +64,8 @@ Sleep 2s
 Type "d"
 Sleep 2s
 
-# Library: browse the three columns under the live playback header, queue
-# an album, back to the player.
+# Library: alphabetical artists, newest-first releases — browse the three
+# columns under the live playback header and queue an album.
 Type "l"
 Sleep 5s
 Down
@@ -78,6 +78,16 @@ Down
 Sleep 500ms
 Enter
 Sleep 2s
+
+# Search: / opens the prompt and the query narrows the list live across
+# artists, albums and tracks; enter on the artist result jumps the browser
+# to it — the albums column arrives newest first — then escape backs out.
+Type "/"
+Sleep 500ms
+Type "gizz"
+Sleep 2s
+Enter
+Sleep 3s
 Escape
 Sleep 2s
 
