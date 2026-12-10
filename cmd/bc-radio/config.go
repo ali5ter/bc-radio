@@ -59,12 +59,12 @@ func resolveConfig() (config.File, error) {
 }
 
 // readLegacyThemePref reads the pre-config-file theme preference (issue
-// #7): the one-line file bc-radio no longer writes but still reads, so
-// an upgrade keeps the theme it remembered. The zero value — "", meaning
-// "no preference" — covers every way the file can be absent or
+// #7) — the one-line file bc-radio stopped writing in v1.10.0. Its only
+// remaining reader is migrateLegacyTheme: the value folds into the
+// config file once, and the file is removed. The zero value — "",
+// meaning "no preference" — covers every way the file can be absent or
 // untrusted: a missing or unreadable file, and one holding a name the
-// -theme flag would not accept. The preference is a convenience, not a
-// contract: a broken file falls back rather than failing the launch.
+// -theme flag would not accept.
 func readLegacyThemePref(path string) string {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -78,25 +78,56 @@ func readLegacyThemePref(path string) string {
 }
 
 // pickTheme applies the theme-name precedence: an explicit -theme beats
-// the config file's theme, which beats the legacy preference, which
-// beats the auto default. Validation is resolveTheme's job — a name is
-// either a builtin kind or a theme file.
-func pickTheme(explicit bool, flagValue string, cfgTheme *string, legacy string) string {
+// the config file's theme, which beats the auto default. Validation is
+// resolveTheme's job — a name is either a builtin kind or a theme file.
+func pickTheme(explicit bool, flagValue string, cfgTheme *string) string {
 	switch {
 	case explicit:
 		return flagValue
 	case cfgTheme != nil:
 		return *cfgTheme
-	case legacy != "":
-		return legacy
 	default:
 		return "auto"
 	}
 }
 
+// migrateLegacyTheme folds the pre-config-file theme preference (issue
+// #7) into the config file, the first launch after an upgrade that sees
+// both worlds: with no theme key in the config the remembered value
+// moves there and governs this launch too; either way the one-line file
+// — our own legacy artefact, read but never written since v1.10.0 — is
+// removed, so the fallback reader has nothing left to find and the
+// precedence stays flag > config > auto. Failures are quiet by design:
+// the worst case is the preference reading from the legacy file again
+// on a later launch.
+func migrateLegacyTheme(cfgTheme *string) *string {
+	legacyPath, err := config.LegacyThemePath()
+	if err != nil {
+		return cfgTheme
+	}
+	legacy := readLegacyThemePref(legacyPath)
+	if legacy == "" {
+		// Absent, unreadable, or holding a name the flag would reject:
+		// nothing to fold, and a stray untrusted file can only mislead a
+		// future read, so it goes too.
+		_ = os.Remove(legacyPath)
+		return cfgTheme
+	}
+	if cfgTheme == nil {
+		if path, err := config.Path(); err == nil {
+			_ = config.SetThemeLine(path, legacy)
+		}
+		folded := legacy
+		cfgTheme = &folded
+	}
+	_ = os.Remove(legacyPath)
+	return cfgTheme
+}
+
 // resolveTheme works out the theme this launch runs with and loads its
 // colours when it is a user theme file: an explicit -theme, else the
-// config file's theme, else the legacy preference, else auto (issues
+// config file's theme (the legacy one-line file was folded into the
+// config by migrateLegacyTheme before this runs), else auto (issues
 // #7/#22/#23). A builtin kind needs no colours. A custom name is loaded
 // strictly: an explicit name that fails fails the launch (you asked for
 // it, and a silently substituted palette is a lie), while a remembered
@@ -105,11 +136,7 @@ func pickTheme(explicit bool, flagValue string, cfgTheme *string, legacy string)
 func (o *options) resolveTheme(explicit bool, cfgTheme *string) error {
 	o.themeExplicit = explicit
 
-	legacy := ""
-	if path, err := config.LegacyThemePath(); err == nil {
-		legacy = readLegacyThemePref(path)
-	}
-	name := pickTheme(explicit, o.theme, cfgTheme, legacy)
+	name := pickTheme(explicit, o.theme, cfgTheme)
 
 	if tui.ValidateTheme(name) == nil {
 		o.theme = name

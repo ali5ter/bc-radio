@@ -39,8 +39,13 @@ import (
 // spectrumLow end for the rim, the visual (teal) body, and the scheme's
 // warm spectrumHigh end for the hot core — the same two ends of the
 // spectrum gradient the bars run between, so a blob's temperature is its
-// field strength. A full-scale passage is a mass of teal liquid with a
-// copper heart ringed in blue; nothing ever reads as a rainbow.
+// field strength. Each step carries one density of the glyph ladder —
+// dots for the aura, a light shade for the rim, mid and heavy shades for
+// the body by its own strength, solid for the core — so quiet passages
+// read as texture, not colour slabs (the subtlety pass of 2026-12-10,
+// after the kaleidoscope's sparse dots). A full-scale passage is a mass
+// of teal liquid with a copper heart ringed in blue; nothing ever reads
+// as a rainbow.
 type metaballs struct {
 	rng  *rand.Rand
 	ball []blob
@@ -196,17 +201,25 @@ func (m *metaballs) Render(f frame) string {
 				}
 			}
 			// The tier encodes the style run (a step of the heat ramp,
-			// above); the glyph encodes the weight within it.
+			// above); the glyph encodes the weight within it. The ladder
+			// steps one density lighter than the first metaballs ramp
+			// (Alister's 2026-12-10: the kaleidoscope's sparse dots read
+			// subtler than full-cell shades, and the metaballs' halo of
+			// ░ slabs was the loudest thing on the cycle): the halo is a
+			// dusting of dots, the rim a light shade, the body two steps
+			// by its own strength, the core solid.
 			t, g := 0, rune(' ')
 			switch {
 			case field >= metaballCore:
 				t, g = 4, '█'
-			case field >= metaballBody:
+			case field >= (metaballBody+metaballCore)/2:
 				t, g = 3, '▓'
+			case field >= metaballBody:
+				t, g = 3, '▒'
 			case rim:
-				t, g = 2, '▒'
+				t, g = 2, '░'
 			case halo:
-				t, g = 1, '░'
+				t, g = 1, '·'
 			}
 			i := y*w + x
 			m.grid[i] = g

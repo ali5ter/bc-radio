@@ -3,6 +3,35 @@
 All notable changes to bc-radio are recorded here. Each release follows
 [Semantic Versioning](https://semver.org/).
 
+## [v1.12.1] - 2026-12-10
+
+### Changed
+
+- The header highlight sweep is now actually seeable — v1.12.0 shipped
+  one nobody could see: a one-second blink, once a minute, on two thin
+  rules. The crossing now takes three seconds at any terminal width; it
+  runs over **every** dashed line of the header (the two rules, the
+  wordmark-to-info gap, and the info rows' trailing pair), cascading row
+  by row with a 150 ms stagger; and it departs every half minute (±5 s
+  jitter) instead of every minute. The lamp lights from the visual
+  colour with no dim step, so the lit run reads against the quiet rule.
+- The metaballs visualizer's colour ladder steps one density lighter
+  (the subtlety pass, after the kaleidoscope's sparse dots read calmer):
+  the halo is a dusting of dots instead of a light-shade slab, the rim a
+  light shade, the body mid or heavy shade by its own strength, and only
+  the hot core stays solid.
+- The pre-v1.10.0 one-line theme file (`~/.config/bc-radio/theme`) folds
+  into the config file on the first launch that sees both — its value
+  becomes the config's `theme` when the config has none — and is then
+  removed. It is no longer needed or read; precedence is flag > config >
+  auto.
+
+### Added
+
+- `BC_RADIO_SWEEP_EVERY` overrides the sweep's cadence for verification:
+  a duration such as `5s`, or `0s` to depart at once (and keep crossing
+  back-to-back, so the flourish is impossible to miss).
+
 ## [v1.12.0] - 2026-12-10
 
 ### Added

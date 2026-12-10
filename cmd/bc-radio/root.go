@@ -145,11 +145,13 @@ func run(_ *cobra.Command, _ []string) error {
 	// The config file layers under the flags: every key the user did not
 	// pass becomes the flag's value before the options are built (issue
 	// #23). A config that exists but does not parse fails the launch with
-	// the line number.
+	// the line number. The pre-config-file theme file folds into the
+	// config here, once, on the first launch that sees both.
 	cfg, err := resolveConfig()
 	if err != nil {
 		return err
 	}
+	cfg.Theme = migrateLegacyTheme(cfg.Theme)
 
 	o := options{
 		username:  flagUsername,

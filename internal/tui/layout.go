@@ -159,43 +159,45 @@ func (a *App) headerArtRow(i int) string {
 	if fill < 0 {
 		fill = 0
 	}
-	return wordmarkArt[i] + a.headerFill(fill)
+	return wordmarkArt[i] + a.dashRun(i, wordmarkWidth, fill)
 }
 
-// headerFill renders one header rule's dash fill, carrying the highlight
-// sweep (issue #18) when one is running: an eight-cell fade from the dim
-// rule through the visual colour to a bold accent head, marching left to
-// right once a minute ±10 s. Before its departure, and once it has
-// cleared, the fill is the plain quiet rule. A paused app holds the
-// sweep clock, so the header freezes with the rest of the frame. The
-// runs are built with Repeat, not slices: the dash is three bytes wide,
-// and a byte-indexed slice of a cell count cuts mid-glyph.
-func (a *App) headerFill(fill int) string {
-	if fill <= 0 {
+// dashRun renders n dash cells of a header row starting at column x0: the
+// quiet dim rule, with the sweep's lit window where it crosses (issue
+// #18). Every dashed run on every header row goes through here — the two
+// full rules, the wordmark-to-info gap and the trailing pair on the info
+// rows — so the staggered sweep lights them all as it passes. Runs are
+// built with Repeat, and per-cell only inside the lit window: the dash is
+// three bytes wide, so cell counts must never slice it.
+func (a *App) dashRun(row, x0, n int) string {
+	if n <= 0 {
 		return ""
 	}
-	if a.sweepClock < a.sweepNext {
-		return styleDim.Render(strings.Repeat("─", fill))
+	lo, hi, ok := a.sweepWindow(row)
+	if !ok {
+		return styleDim.Render(strings.Repeat("─", n))
 	}
-	head := int((a.sweepClock - a.sweepNext).Seconds() * sweepSpeed)
-	if head >= fill+sweepTail {
-		return styleDim.Render(strings.Repeat("─", fill))
+	a0, a1 := lo, hi
+	if a0 < x0 {
+		a0 = x0
 	}
-	lo := head - sweepTail
-	if lo < 0 {
-		lo = 0
+	if a1 > x0+n {
+		a1 = x0 + n
 	}
-	hi := head + 1
-	if hi > fill {
-		hi = fill
+	if a1 <= a0 {
+		return styleDim.Render(strings.Repeat("─", n)) // the window misses this run
 	}
 	var sb strings.Builder
-	sb.WriteString(styleDim.Render(strings.Repeat("─", lo)))
+	if a0 > x0 {
+		sb.WriteString(styleDim.Render(strings.Repeat("─", a0-x0)))
+	}
 	span := hi - lo
-	for x := lo; x < hi; x++ {
+	for x := a0; x < a1; x++ {
 		sb.WriteString(sweepStepStyle(float64(x-lo+1) / float64(span)).Render("─"))
 	}
-	sb.WriteString(styleDim.Render(strings.Repeat("─", fill-hi)))
+	if x0+n > a1 {
+		sb.WriteString(styleDim.Render(strings.Repeat("─", x0+n-a1)))
+	}
 	return sb.String()
 }
 
@@ -253,8 +255,8 @@ func (a *App) headerInfoRow(i int, content string) string {
 	if budget := a.headerContentMax(); budget >= 0 && lipgloss.Width(content) > budget {
 		content = lipgloss.NewStyle().MaxWidth(budget).Render(content)
 	}
-	body := place(a.width-2, wordmarkArt[i]+styleDim.Render(strings.Repeat("─", headerGap(a.width)))+content)
-	return body + styleDim.Render("──")
+	body := place(a.width-2, wordmarkArt[i]+a.dashRun(i, wordmarkWidth, headerGap(a.width))+content)
+	return body + a.dashRun(i, a.width-2, 2)
 }
 
 // showSplash reports whether the build-the-index splash (issue #24) owns

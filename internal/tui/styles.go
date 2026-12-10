@@ -157,15 +157,15 @@ func customScheme(c CustomTheme) scheme {
 }
 
 // sweepStepStyle is the highlight sweep's ramp at fraction f along its tail
-// (0 the dim rule end, 1 the head): dim through the visual colour to the
-// accent, bold at the head — the header's quiet rule briefly remembering
-// the palette (issue #18). In mono every colour is the terminal default,
-// so the ramp reads as weight, like the rest of the mono theme.
+// (0 the tail's quiet end, 1 the head): the visual colour into the accent,
+// bold at the head. There is deliberately no dim step in the ramp — the
+// first version faded in from the rule's own colour and read as nothing at
+// all (Alister, 2026-12-10: "i don't see it"). In mono every colour is the
+// terminal default, so the ramp reads as weight, like the rest of the mono
+// theme.
 func sweepStepStyle(f float64) lipgloss.Style {
 	switch {
-	case f < 0.35:
-		return styleDim
-	case f < 0.7:
+	case f < 0.5:
 		return styleVisual
 	case f < 1:
 		return styleAccent

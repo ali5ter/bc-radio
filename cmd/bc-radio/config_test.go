@@ -58,9 +58,8 @@ func writeConfig(t *testing.T, body string) string {
 }
 
 // The precedence: an explicit -theme beats the config file's theme,
-// which beats the legacy preference, which beats the auto default. A
-// custom name passes through unvalidated — resolveTheme does the
-// builtin-or-file check.
+// which beats the auto default. A custom name passes through
+// unvalidated — resolveTheme does the builtin-or-file check.
 func TestPickThemePrecedence(t *testing.T) {
 	cfg := func(s string) *string { return &s }
 	for _, tc := range []struct {
@@ -68,18 +67,16 @@ func TestPickThemePrecedence(t *testing.T) {
 		explicit bool
 		flag     string
 		cfgTheme *string
-		legacy   string
 		want     string
 	}{
-		{"explicit beats config and legacy", true, "mono", cfg("dark"), "light", "mono"},
-		{"explicit custom name passes through", true, "nord", nil, "", "nord"},
-		{"explicit auto beats legacy mono", true, "auto", nil, "mono", "auto"},
-		{"config beats legacy", false, "auto", cfg("nord"), "mono", "nord"},
-		{"legacy when no flag or config", false, "auto", nil, "mono", "mono"},
-		{"default auto when nothing", false, "auto", nil, "", "auto"},
+		{"explicit beats config", true, "mono", cfg("dark"), "mono"},
+		{"explicit custom name passes through", true, "nord", nil, "nord"},
+		{"explicit auto beats config", true, "auto", cfg("mono"), "auto"},
+		{"config when no flag", false, "auto", cfg("nord"), "nord"},
+		{"default auto when nothing", false, "auto", nil, "auto"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := pickTheme(tc.explicit, tc.flag, tc.cfgTheme, tc.legacy); got != tc.want {
+			if got := pickTheme(tc.explicit, tc.flag, tc.cfgTheme); got != tc.want {
 				t.Errorf("pickTheme = %q; want %q", got, tc.want)
 			}
 		})
@@ -221,21 +218,68 @@ func TestResolveTheme(t *testing.T) {
 			t.Errorf("got theme=%q colors=%v; want auto/nil", o.theme, o.themeColors)
 		}
 	})
+}
 
-	t.Run("legacy preference is honoured", func(t *testing.T) {
-		legacy := filepath.Join(dir, "bc-radio", "theme")
-		if err := os.WriteFile(legacy, []byte("light\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		defer os.Remove(legacy)
-		o := options{theme: "auto"}
-		if err := o.resolveTheme(false, nil); err != nil {
-			t.Fatalf("resolveTheme: %v", err)
-		}
-		if o.theme != "light" {
-			t.Errorf("theme = %q; want the legacy light", o.theme)
-		}
-	})
+// The one-line theme file of v1.9 and earlier folds into the config file
+// on the first launch that sees both, and is then removed: with no theme
+// key in the config the remembered value governs this launch too; with
+// one, the config's choice stands and the stale file still goes.
+func TestMigrateLegacyTheme(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	legacy := filepath.Join(dir, "bc-radio", "theme")
+	cfgPath := filepath.Join(dir, "bc-radio", "config")
+
+	// No legacy file at all: nothing happens, no config appears.
+	if got := migrateLegacyTheme(nil); got != nil {
+		t.Errorf("migrate with no legacy file = %v; want nil", *got)
+	}
+	if _, err := os.Stat(cfgPath); !os.IsNotExist(err) {
+		t.Error("a launch with no legacy file created the config file")
+	}
+
+	// Legacy value, no config theme: folded into the config, file gone,
+	// and the folded value governs this launch.
+	if err := os.MkdirAll(filepath.Dir(legacy), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(legacy, []byte("mono\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := migrateLegacyTheme(nil)
+	if got == nil || *got != "mono" {
+		t.Fatalf("migrate = %v; want the folded mono", got)
+	}
+	data, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatalf("the config file was not written: %v", err)
+	}
+	if string(data) != "theme = mono\n" {
+		t.Errorf("config = %q; want \"theme = mono\\n\"", data)
+	}
+	if _, err := os.Stat(legacy); !os.IsNotExist(err) {
+		t.Error("the legacy file survived its migration")
+	}
+
+	// Legacy value AND a config theme: the config stands, the stale file
+	// is removed, and nothing is rewritten over the user's choice.
+	if err := os.WriteFile(legacy, []byte("light\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dark := "dark"
+	if got := migrateLegacyTheme(&dark); got == nil || *got != "dark" {
+		t.Fatalf("migrate with a config theme = %v; want the config's dark", got)
+	}
+	data, err = os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "theme = mono\n" {
+		t.Errorf("config = %q; want the user's choice untouched", data)
+	}
+	if _, err := os.Stat(legacy); !os.IsNotExist(err) {
+		t.Error("the stale legacy file survived")
+	}
 }
 
 // rememberTheme rewrites the config file's theme line for an explicit

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"os"
 	"time"
 
 	"charm.land/bubbletea/v2"
@@ -182,34 +183,58 @@ func New(library contract.Library, player contract.Player, themeName string, cus
 	return a
 }
 
-// The sweep's pace and shape (issue #18): the head crosses the header
-// fill at sweepSpeed cells a second with an eight-cell fade tail, one run
-// is the fill plus the tail, and the gap between runs is a minute ±10 s.
+// The sweep's pace and shape (issue #18): one crossing takes sweepCross
+// whatever the terminal's width — a fixed cells-per-second pace made the
+// sweep a one-second blink in a typical pane, once a minute, on two quiet
+// rules: it rendered and nobody could see it (Alister, 2026-12-10: "i
+// don't see it"). The head crosses the full row width and every header
+// row carries it, each departing sweepStagger after the row above, so
+// the flourish cascades over all the dashed lines instead of blinking
+// on two. The fade tail is sweepTail cells, lit from the visual colour
+// up with no dim step. The gap between crossings is half a minute ±5 s
+// (Alister's "a little more often", overruling the issue's minute).
 const (
-	sweepSpeed = 40.0 // cells per second
-	sweepTail  = 8    // cells of fade behind the head
+	sweepCross   = 3 * time.Second        // one left-to-right crossing, any width
+	sweepTail    = 12                     // cells of fade behind the head
+	sweepStagger = 150 * time.Millisecond // each row's departure lag
 )
 
-// sweepGap draws the wait until the next sweep departs: a minute, ±10 s,
-// so the eye never learns to expect it on the beat.
+// sweepGap draws the wait until the next sweep departs: half a minute,
+// ±5 s, so the eye never learns to expect it on the beat.
+// BC_RADIO_SWEEP_EVERY overrides it with a fixed cadence — "0s" departs
+// at once — the debug summon for verifying the flourish on a real
+// terminal.
 func (a *App) sweepGap() time.Duration {
-	return 50*time.Second + time.Duration(a.sweepRand.Int63n(int64(20*time.Second)))
-}
-
-// sweepRun is how long one sweep takes to cross a fill of w cells and
-// clear it with its tail.
-func sweepRun(w int) time.Duration {
-	return time.Duration(float64(w+sweepTail) / sweepSpeed * float64(time.Second))
-}
-
-// advanceSweep rolls the schedule: once the running sweep has cleared the
-// header fill, the next departure is drawn a gap out on the same clock.
-func (a *App) advanceSweep() {
-	fill := a.width - wordmarkWidth
-	if fill < 0 {
-		fill = 0
+	if v := os.Getenv("BC_RADIO_SWEEP_EVERY"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d >= 0 {
+			return d
+		}
 	}
-	if a.sweepClock >= a.sweepNext+sweepRun(fill) {
+	return 25*time.Second + time.Duration(a.sweepRand.Int63n(int64(10*time.Second)))
+}
+
+// sweepWindow is the lit cell window [lo, hi) of the header sweep on one
+// row at the current clock, and whether a sweep is running there. The
+// stagger makes the rows cascade; the head spans the whole row width, so
+// every dash run on the row — the two rules, the wordmark gap, the
+// trailing pair on the info rows — lights as it passes.
+func (a *App) sweepWindow(row int) (int, int, bool) {
+	elapsed := a.sweepClock - a.sweepNext - time.Duration(row)*sweepStagger
+	if elapsed < 0 || elapsed >= sweepCross {
+		return 0, 0, false
+	}
+	head := int(float64(elapsed) / float64(sweepCross) * float64(a.width+sweepTail))
+	lo := head - sweepTail
+	if lo < 0 {
+		lo = 0
+	}
+	return lo, head + 1, true
+}
+
+// advanceSweep rolls the schedule: once the last header row's crossing
+// has finished, the next departure is drawn a gap out on the same clock.
+func (a *App) advanceSweep() {
+	if a.sweepClock-a.sweepNext-time.Duration(headerRows-1)*sweepStagger >= sweepCross {
 		a.sweepNext = a.sweepClock + a.sweepGap()
 	}
 }
