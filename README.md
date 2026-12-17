@@ -91,20 +91,22 @@ Stopping the radio (toggle with `d`) simply means only play tracks you've queued
 
 ## Configuration
 
-Instead of passing the same flags every launch, put your defaults in a config file:
+Instead of passing the same flags every launch, put your defaults in a config file. The
+repository root ships a fully commented template, `config.template` — move it into place
+from a clone:
 
 ```bash
 mkdir -p ~/.config/bc-radio
-cp examples/config ~/.config/bc-radio/config
+cp config.template ~/.config/bc-radio/config
 ```
 
-The file lives at `$XDG_CONFIG_HOME/bc-radio/config` (`~/.config/bc-radio/config` when that
-is unset) and holds defaults for `username`, `theme`, `volume`, `crossfade`, `page_ttl` and
-`cache_dir` — the format is btop-flavoured: one `key = value` per line, whole-line `#`
+The config file lives at `$XDG_CONFIG_HOME/bc-radio/config` (`~/.config/bc-radio/config` when
+that is unset) and holds defaults for `username`, `theme`, `volume`, `crossfade`, `page_ttl`
+and `cache_dir` — the format is btop-flavoured: one `key = value` per line, whole-line `#`
 comments. Every key is optional, a command-line flag always wins, and a line that does not
-parse fails the launch with its line number — nothing is silently ignored. The shipped
-template comments every key. The Bandcamp cookies stay flag-only on purpose: a config file
-gets backed up and shared, a session cookie should not.
+parse fails the launch with its line number — nothing is silently ignored. The template
+comments every key, its range and its default. The Bandcamp cookies stay flag-only on
+purpose: a config file gets backed up and shared, a session cookie should not.
 
 With `username` set there, a bare `bc-radio` launches.
 
