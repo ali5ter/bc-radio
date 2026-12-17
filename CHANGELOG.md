@@ -3,6 +3,21 @@
 All notable changes to bc-radio are recorded here. Each release follows
 [Semantic Versioning](https://semver.org/).
 
+## [v1.12.2] - 2026-12-17
+
+### Changed
+
+- The commented config template lives at the project root as
+  `config.template` — the discoverable spot for a template — and the
+  README's Configuration section gives the one-liner that moves it into
+  place (issue #29). Its content was audited against the parser while
+  it moved: all six keys with their flag counterparts, ranges and
+  defaults spelled out, the duplicate-key launch failure mentioned
+  beside the unparseable-line one, and a closing note that the
+  Bandcamp cookies stay flag-only on purpose and
+  `BC_RADIO_SWEEP_EVERY` is the one environment variable.
+- The demo GIF was re-rendered.
+
 ## [v1.12.1] - 2026-12-10
 
 ### Changed
