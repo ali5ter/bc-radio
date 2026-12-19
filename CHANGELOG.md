@@ -3,7 +3,7 @@
 All notable changes to bc-radio are recorded here. Each release follows
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [v1.13.0] - 2026-12-19
 
 ### Added
 
@@ -21,6 +21,10 @@ All notable changes to bc-radio are recorded here. Each release follows
   The material entries — paper, tape, shell, window, hubs, deck
   plastic — keep the piece's own colours, softening #24's "stays
   un-themed" call. The mono weight ladder is untouched.
+- The README's Custom themes section now documents all nine colour
+  roles — where each one appears in the TUI, the foreground/background
+  contrast notes for picking a palette, and the splash's partial
+  theming — so a new theme can be written against the actual usage.
 
 ## [v1.12.2] - 2026-12-17
 
