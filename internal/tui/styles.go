@@ -176,11 +176,16 @@ func sweepStepStyle(f float64) lipgloss.Style {
 
 // The cassette splash's palette (issue #24): the upstream piece's own
 // 31 colours in the piece's own order — the deck, the shell, the label, the
-// tape, the window, the hubs, the deck's UI. The colour themes keep them
-// as-is: the label's cream, the tape's brown and the hubs' white are material
-// colours (a mixtape is a mixtape in any room), and Alister's 2026-11-29
-// feedback asked for closeness to the reference over house-palette fidelity.
-// The mono theme cannot emit colour codes and takes the weight ladder
+// tape, the window, the hubs, the deck's UI. The colour themes keep the
+// material entries as-is: the label's cream, the tape's brown and the hubs'
+// white are material colours (a mixtape is a mixtape in any room), and
+// Alister's 2026-11-29 feedback asked for closeness to the reference over
+// house-palette fidelity. The label's writing and the deck's UI text are the
+// exception (Alister, 2026-12-19, softening #24's "stays un-themed"): those
+// ten slots take the scheme's semantic colours via cassetteColor, so the
+// splash reads as part of the theme while the object stays itself; the hexes
+// below remain the reference for the material slots and the fallback for the
+// rest. The mono theme cannot emit colour codes and takes the weight ladder
 // instead (monoCassetteStyle).
 var cassetteHexes = [...]color.Color{
 	lipgloss.Color("#0c0d10"), lipgloss.Color("#191b20"), lipgloss.Color("#262930"), lipgloss.Color("#363a44"), // the deck, background and strip
@@ -192,6 +197,34 @@ var cassetteHexes = [...]color.Color{
 	lipgloss.Color("#f4f4f0"), lipgloss.Color("#b8b8b4"), lipgloss.Color("#6a6a6a"), // the hubs, light
 	lipgloss.Color("#e6edf3"), lipgloss.Color("#8b949e"), lipgloss.Color("#ff3a3a"), lipgloss.Color("#5aff7a"), // the UI: "SIDE A", "NR · TYPE I", alarm, go
 	lipgloss.Color("#ffd84a"), lipgloss.Color("#484f58"), // the UI: caution, the off buttons
+}
+
+// cassetteColor resolves the cassette palette's entry i for scheme s: the
+// label's writing (its three stripe rows, "A", "C60", the mix name) and the
+// deck's UI text (the "SIDE A" and "NR · TYPE I" legends, the alarm/go/
+// caution lamps and the counter) take the theme's semantic colours; every
+// material entry keeps its reference hex. Entry labelBase+4 pulls double
+// duty — the stripe's third row and the "A" glyph — exactly as the reference
+// red did, so the stripe reads accent/spectrum_high/accent and the "A"
+// matches its row. The off buttons (uiBase+5) stay material: they are deck
+// plastic, not text.
+func cassetteColor(s scheme, i int) color.Color {
+	switch i {
+	case labelBase + 2, labelBase + 4, uiBase:
+		return s.accent
+	case labelBase + 3:
+		return s.spectrumHigh
+	case labelBase + 5, uiBase + 1:
+		return s.dim
+	case labelBase + 6, uiBase + 3:
+		return s.visual
+	case uiBase + 2:
+		return s.bad
+	case uiBase + 4:
+		return s.warn
+	default:
+		return cassetteHexes[i]
+	}
 }
 
 // The live palette and styles. Every colour in the UI comes from here, never
@@ -216,8 +249,10 @@ var (
 	styleText, styleHighlight, styleTransientBg lipgloss.Style
 	styleBands  []lipgloss.Style
 	wordmarkArt [6]string // the styled wordmark rows
-	// The cassette splash's one style per palette entry (cassetteHexes), in
-	// the piece's own colours for the theme's weight ladder in mono.
+	// The cassette splash's one style per palette entry: the material
+	// entries in the piece's own colours (cassetteHexes), the label's
+	// writing and the deck's UI in the scheme's (cassetteColor), and in
+	// mono the weight ladder over all of them (monoCassetteStyle).
 	cassetteStyles [31]lipgloss.Style
 	current        scheme
 )
@@ -273,7 +308,7 @@ func applyTheme(s scheme) {
 		if s.mono {
 			cassetteStyles[i] = monoCassetteStyle(i)
 		} else {
-			cassetteStyles[i] = lipgloss.NewStyle().Foreground(cassetteHexes[i])
+			cassetteStyles[i] = lipgloss.NewStyle().Foreground(cassetteColor(s, i))
 		}
 	}
 }

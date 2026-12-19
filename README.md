@@ -221,3 +221,8 @@ full-screen background); `transient_bg` and `highlight` are backgrounds, and the
 text, so keep that pairing legible; and the two `spectrum_*` ends are interpolated across the bands, so a
 wide hue gap between them gives the spectrum its gradient life. Under `mono`, all nine are ignored —
 weight (faint/plain/bold) carries the same hierarchy.
+
+The cassette splash partly follows the theme: the label's writing (its stripe, the "A", the "C60", the
+mix name) and the deck's UI text take `accent`, `visual`, `dim`, `warn` and `bad`. Its material colours
+— the paper label, the wound tape, the shell, the hubs — stay fixed by design: a mixtape is a mixtape
+in any room.

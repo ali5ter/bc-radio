@@ -12,6 +12,16 @@ All notable changes to bc-radio are recorded here. Each release follows
   Turtle-teal gauges, and the nutrition bar's teal-to-violet gradient
   on the spectrum.
 
+### Changed
+
+- The cassette splash partly follows the theme: the label's writing
+  (its stripe rows, the "A", the "C60", the mix name) and the deck's
+  UI text (the "SIDE A" and "NR · TYPE I" legends, the alarm/go/
+  caution lamps and the counter) take the scheme's semantic colours.
+  The material entries — paper, tape, shell, window, hubs, deck
+  plastic — keep the piece's own colours, softening #24's "stays
+  un-themed" call. The mono weight ladder is untouched.
+
 ## [v1.12.2] - 2026-12-17
 
 ### Changed

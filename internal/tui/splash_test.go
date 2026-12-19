@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"image/color"
 	"math"
 	"regexp"
 	"strconv"
@@ -341,5 +342,76 @@ func TestSplashDeterministic(t *testing.T) {
 	}
 	if a, b := run(), run(); a != b {
 		t.Fatal("two fresh instances produced different frames for the same input")
+	}
+}
+
+// The cassette's themable slots (Alister, 2026-12-19): the label's writing
+// and the deck's UI text take the scheme's semantic colours, while every
+// material entry — the paper, the stripe-less fields, the tape, the window,
+// the hubs, the deck plastic and the off buttons — keeps the piece's own
+// reference hex.
+func TestCassetteColor(t *testing.T) {
+	s := scheme{
+		accent:       lipgloss.Color("#010000"),
+		visual:       lipgloss.Color("#020000"),
+		dim:          lipgloss.Color("#030000"),
+		warn:         lipgloss.Color("#040000"),
+		bad:          lipgloss.Color("#050000"),
+		spectrumHigh: lipgloss.Color("#060000"),
+	}
+	tests := []struct {
+		name string
+		idx  int
+		want color.Color
+	}{
+		{"stripe row 1", labelBase + 2, s.accent},
+		{"stripe row 2", labelBase + 3, s.spectrumHigh},
+		{"stripe row 3 and the A glyph", labelBase + 4, s.accent},
+		{"C60", labelBase + 5, s.dim},
+		{"mix name", labelBase + 6, s.visual},
+		{"SIDE A", uiBase, s.accent},
+		{"NR TYPE I and COUNT", uiBase + 1, s.dim},
+		{"alarm", uiBase + 2, s.bad},
+		{"go lamp and PLAY", uiBase + 3, s.visual},
+		{"caution lamp and counter", uiBase + 4, s.warn},
+		{"off buttons stay material", uiBase + 5, cassetteHexes[uiBase+5]},
+		{"label field stays material", labelBase, cassetteHexes[labelBase]},
+		{"label dark field stays material", labelBase + 1, cassetteHexes[labelBase+1]},
+		{"wound tape stays material", tapeBase + 1, cassetteHexes[tapeBase+1]},
+		{"hubs stay material", hubBase, cassetteHexes[hubBase]},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := cassetteColor(s, tt.idx); got != tt.want {
+				t.Errorf("cassetteColor(s, %d) = %v, want %v", tt.idx, got, tt.want)
+			}
+		})
+	}
+}
+
+// applyTheme must feed cassetteColor into the splash's per-entry styles —
+// the resolver alone changes nothing — and the mono ladder must stay
+// untouched by it: mono emits no colour codes at all, so the themed slots
+// fall back to weight like every other entry.
+func TestApplyThemeCassetteWiring(t *testing.T) {
+	old := current
+	defer applyTheme(old)
+
+	s := darkScheme()
+	s.accent = lipgloss.Color("#010000")
+	s.visual = lipgloss.Color("#020000")
+	s.dim = lipgloss.Color("#030000")
+	applyTheme(s)
+	if got := cassetteStyles[labelBase+4].GetForeground(); got != s.accent {
+		t.Errorf("the A glyph's style: got foreground %v, want the scheme accent %v", got, s.accent)
+	}
+	if got := cassetteStyles[labelBase].GetForeground(); got != cassetteHexes[labelBase] {
+		t.Errorf("the label field's style: got foreground %v, want the reference hex %v", got, cassetteHexes[labelBase])
+	}
+
+	applyTheme(monoScheme())
+	frame := newCassette().Render(splashFrame{w: 80, h: 24})
+	if strings.Contains(frame, "\x1b[38") {
+		t.Fatal("the mono splash emitted a foreground colour code; the weight ladder is the only skin")
 	}
 }
