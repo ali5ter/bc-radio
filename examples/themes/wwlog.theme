@@ -1,0 +1,23 @@
+# wwlog — a bc-radio theme after the wwlog TUI's CharmTone-derived palette
+# (MIT, Alister Lewis-Bowen — github.com/ali5ter/wwlog): Violet for
+# selection and focus, Turtle teal for gauges and chrome, on a cold
+# panel base. The spectrum reproduces wwlog's nutrition-bar gradient
+# (a teal-to-violet lerp) exactly.
+#
+# The palette carries no warm severity colour — wwlog renders errors as
+# bold primary text and uses Violet for both selection and over-budget
+# warnings — so bad takes the bright text white and warn the muted
+# grey-blue, keeping all nine roles distinct.
+#
+# Copy to ~/.config/bc-radio/themes/wwlog and select with `theme = wwlog`
+# or -theme wwlog. All nine keys are required; colours are #rrggbb hex.
+
+accent = #c259ff
+visual = #0adcd9
+dim = #7f93a6
+warn = #a8b6c0
+bad = #e9eff3
+transient_bg = #161d24
+highlight = #2b3742
+spectrum_low = #0adcd9
+spectrum_high = #c259ff

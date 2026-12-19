@@ -3,6 +3,15 @@
 All notable changes to bc-radio are recorded here. Each release follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `examples/themes/wwlog.theme` — a theme after the wwlog TUI's
+  CharmTone-derived palette (MIT, ali5ter/wwlog): Violet selection,
+  Turtle-teal gauges, and the nutrition bar's teal-to-violet gradient
+  on the spectrum.
+
 ## [v1.12.2] - 2026-12-17
 
 ### Changed

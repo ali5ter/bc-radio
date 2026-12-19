@@ -189,7 +189,7 @@ bc-radio -theme nord        # remembered for the next launch
 
 The repository ships ready-made definitions in `examples/themes/` — the two builtin
 palettes (`dark`, `light`, which double as override templates), plus `nord`,
-`catppuccin-mocha` and `gruvbox-dark` after those MIT-licensed palettes. A theme file is
+`catppuccin-mocha`, `gruvbox-dark` and `wwlog` after those MIT-licensed palettes. A theme file is
 `key = value` lines with `#` comments, and it must define all nine keys
 (`accent`, `visual`, `dim`, `warn`, `bad`, `transient_bg`, `highlight`, `spectrum_low`,
 `spectrum_high`) as `#rrggbb` hex — a partial file is rejected rather than quietly mixed
