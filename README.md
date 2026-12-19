@@ -196,3 +196,28 @@ palettes (`dark`, `light`, which double as override templates), plus `nord`,
 with builtin defaults. A broken *remembered* theme falls back to `auto` with a one-line
 notice; a broken explicitly requested one fails the launch. `auto` and `mono` are builtin
 behaviours, not colour sets, so they cannot be redefined.
+
+The nine roles, and where each colour appears in the TUI:
+
+- `accent` — what the user is acting on: the current track's title, the selected library and search row,
+  column headers, the wordmark, the keybinding letters in the hints, the check-out link.
+- `visual` — the visualizer's main stroke (particle motes, the metaballs' and kaleidoscope's body, the
+  interference field) and the filled part of the progress bar.
+- `dim` — hints and quiet structure: separator rules, the artist/album sub-rows, unselected rows, the
+  unfilled progress bar, the faint outer regions of the visualizer fields.
+- `warn` — the transient status line's foreground for a near-success: a gap to glance at, like a partially
+  built index.
+- `bad` — the transient status line's foreground for a hard failure, like a track that would not load.
+- `transient_bg` — the background of the transient status line while a notice is up.
+- `highlight` — the background bar behind the selected row in the library and search lists.
+- `spectrum_low` — the bass end of the spectrum visualizer's 16-band gradient; also the metaballs' and
+  kaleidoscope's cool rim step.
+- `spectrum_high` — the treble end of the gradient; also the hot step: the metaballs' blob cores, the
+  interference field's peaks.
+
+A few things worth knowing when picking colours: `accent`, `visual`, `dim`, `warn` and `bad` are
+foreground colours, so they need to read against your terminal's own background (bc-radio never paints a
+full-screen background); `transient_bg` and `highlight` are backgrounds, and they carry `accent`-coloured
+text, so keep that pairing legible; and the two `spectrum_*` ends are interpolated across the bands, so a
+wide hue gap between them gives the spectrum its gradient life. Under `mono`, all nine are ignored —
+weight (faint/plain/bold) carries the same hierarchy.
